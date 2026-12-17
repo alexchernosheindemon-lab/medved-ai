@@ -6,9 +6,12 @@
 <link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#14202b"><link rel="icon" href="/icon.svg">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;}
-body{--bg:#14202b;--surface:#1e2d3d;--text:#e6f0ea;--muted:#9fb3a8;--accent:#7fd1ae;--green:#a8e063;--panel:#16242f;--line:#2c3e4f;font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text);}
+body{--bg:#14202b;--surface:#1e2d3d;--text:#e6f0ea;--muted:#9fb3a8;--accent:#7fd1ae;--green:#a8e063;--panel:#16242f;--line:#2c3e4f;font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text);transition:background .4s,color .4s;}
 body[data-theme=light]{--bg:#f3f8f4;--surface:#fff;--text:#243029;--muted:#5d7268;--accent:#2fa37a;--green:#5aa832;--panel:#e8f1ec;--line:#d3e0d8;}
 body[data-theme=honey]{--bg:#2a2018;--surface:#3a2d1e;--text:#f5e6c8;--muted:#c9b28a;--accent:#f9e2af;--green:#fab387;--panel:#241a10;--line:#5a4630;}
+body[data-theme=indigo]{--bg:#161433;--surface:#221f4d;--text:#e8e9ff;--muted:#9a9ad0;--accent:#9d8cff;--green:#b3a4ff;--panel:#1b1840;--line:#34306b;}
+body[data-theme=forest]{--bg:#10231a;--surface:#173024;--text:#e3f3e8;--muted:#8fb8a0;--accent:#5fcf8e;--green:#7ee0a0;--panel:#0e1f17;--line:#274434;}
+body[data-theme=sunset]{--bg:#2a1622;--surface:#3a1f2c;--text:#ffe9e2;--muted:#d6a3a0;--accent:#ff9a76;--green:#ffc371;--panel:#241019;--line:#5a2f3f;}
 #landing{position:fixed;inset:0;z-index:100;overflow-y:auto;display:block;background:linear-gradient(160deg,#0f1a24,#16242f 50%,#0f1a24);}
 #sprout{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1;}
 .sp{position:absolute;top:-40px;animation:fall linear infinite;opacity:.85;}
@@ -89,6 +92,8 @@ input{flex:1;padding:12px 16px;border:none;border-radius:12px;background:var(--p
 .send-btn:disabled{opacity:.5;}
 #stopBtn{display:none;padding:12px 16px;border:none;border-radius:12px;background:#f38ba8;color:#1e1e2e;font-weight:bold;cursor:pointer;}
 .disclaimer{text-align:center;font-size:11px;color:var(--muted);padding:6px;background:var(--surface);border-top:1px solid var(--line);}
+.theme-name{position:fixed;bottom:46px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--line);color:var(--text);padding:8px 18px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .3s;z-index:50;pointer-events:none;}
+.theme-name.show{opacity:1;}
 @keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
 @media(max-width:800px){#sidebar{display:none;}}
 </style>
@@ -133,7 +138,7 @@ input{flex:1;padding:12px 16px;border:none;border-radius:12px;background:var(--p
         <button id="modeFast" class="mode-btn active" onclick="setMode(false)">⚡</button>
         <button id="modeThink" class="mode-btn" onclick="setMode(true)">🧠</button>
         <button id="hwBtn" class="mode-btn" title="Помощь с домашкой" onclick="toggleHW()">📚</button>
-        <button class="mode-btn" onclick="cycleTheme()">🌗</button>
+        <button class="mode-btn" onclick="cycleTheme()" title="Сменить тему">🌗</button>
       </div>
     </header>
     <div id="chat"><div class="typing" id="typing">Медвед думает...</div></div>
@@ -151,6 +156,7 @@ input{flex:1;padding:12px 16px;border:none;border-radius:12px;background:var(--p
     <div class="disclaimer">Это ИИ, поэтому ответы могут быть неточными.</div>
   </div>
 </div>
+<div class="theme-name" id="themeName"></div>
 
 <script>
 const chat=document.getElementById('chat'),input=document.getElementById('input'),typing=document.getElementById('typing');
@@ -159,8 +165,11 @@ let persona='wise',ttsVoice=null,ttsRate=1.35,hwMode=false;
 let userName=localStorage.getItem('medvedUserName')||null,waitingForName=false;
 let chats=JSON.parse(localStorage.getItem('medvedChats')||'{}');
 let currentChat=localStorage.getItem('medvedCurrent')||null;
-const themes=['dark','light','honey'];let themeIdx=0;
+const themes=[['dark','🌙 Тёмная'],['light','☀️ Светлая'],['honey','🍯 Мёд'],['indigo','🔮 Индиго'],['forest','🌲 Лес'],['sunset','🌅 Закат']];
+let themeIdx=parseInt(localStorage.getItem('medvedTheme')||'0');
 let pendingImage=null,lastUserText='',lastBotRow=null,fullReply='';
+
+document.body.dataset.theme=themes[themeIdx][0];
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 input.addEventListener('keydown',e=>{if(e.key==='Enter')send();});
@@ -171,6 +180,14 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key.toLowerCase()=='k'){
 function toggleHW(){hwMode=!hwMode;document.getElementById('hwBtn').classList.toggle('active',hwMode);}
 function cur(){return chats[currentChat];}
 function saveChats(){localStorage.setItem('medvedChats',JSON.stringify(chats));localStorage.setItem('medvedCurrent',currentChat);}
+
+function cycleTheme(){
+  themeIdx=(themeIdx+1)%themes.length;
+  document.body.dataset.theme=themes[themeIdx][0];
+  localStorage.setItem('medvedTheme',themeIdx);
+  var tn=document.getElementById('themeName');tn.textContent=themes[themeIdx][1];tn.classList.add('show');
+  clearTimeout(tn._t);tn._t=setTimeout(()=>tn.classList.remove('show'),1400);
+}
 
 function newChat(){const id='c'+Date.now();chats[id]={id,title:'Новый диалог',created:Date.now(),history:[],summary:''};currentChat=id;saveChats();clearChatDOM();renderChatList();showChips();}
 function openChat(id){currentChat=id;saveChats();clearChatDOM();renderChatList();cur().history.forEach(m=>addMsg(m.content,m.role,true));}
@@ -186,7 +203,6 @@ function downloadChat(){const t=cur().history.map(m=>(m.role==='user'?'Ты: ':'
 
 function setMode(t){thinkMode=t;document.getElementById('modeFast').classList.toggle('active',!t);document.getElementById('modeThink').classList.toggle('active',t);}
 function toggleTTS(){ttsOn=!ttsOn;document.getElementById('ttsBtn').classList.toggle('active',ttsOn);document.getElementById('voiceBar').classList.toggle('show',ttsOn);if(!ttsOn&&'speechSynthesis' in window)speechSynthesis.cancel();}
-function cycleTheme(){themeIdx=(themeIdx+1)%3;document.body.dataset.theme=themes[themeIdx];}
 function pickImage(el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=e=>{pendingImage={mime:f.type,data:e.target.result.split(',')[1]};alert('🖼️ Картинка прикреплена!');};r.readAsDataURL(f);}
 
 function md(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>').replace(/`(.+?)`/g,'<code>$1</code>');}
@@ -220,7 +236,6 @@ async function ask(text){
   controller=new AbortController();
   document.getElementById('stopBtn').style.display='block';document.getElementById('sendBtn').style.display='none';
   typing.style.display='block';chat.scrollTop=chat.scrollHeight;
-  // Картинка -> обычный запрос (поток не поддерживает vision)
   if(pendingImage){
     try{
       const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({message:text,history:cur().history.slice(-8),memory:cur().summary||'',userName,think:thinkMode,image:pendingImage,hw:hwMode,persona})});
@@ -229,7 +244,6 @@ async function ask(text){
     }catch(e){typing.style.display='none';addMsg(e.name==='AbortError'?'⏹ Остановлено':'Ошибка связи 😢','bot');}
     pendingImage=null;finishUI();return;
   }
-  // Поток ответов
   try{
     const res=await fetch('/api/stream',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({message:text,history:cur().history.slice(-8),memory:cur().summary||'',userName,think:thinkMode,hw:hwMode,persona})});
     reader=res.body.getReader();const dec=new TextDecoder();let buf='';addMsg('','bot');
