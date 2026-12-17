@@ -3,89 +3,77 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Medved AI 🐻 — Скоро вернусь</title>
+<title>Medved AI — Скоро вернусь</title>
 <link rel="icon" href="/icon.svg">
 <style>
   :root{
     --gold:#f6c977; --gold-soft:#ffe2a8; --ink:#eef1fb; --muted:#aab2d5;
     --glass:rgba(30,33,58,.55); --line:rgba(255,255,255,.12);
+    --fur:#8a5a36; --fur-dark:#6b4427; --snout:#caa074;
   }
   *{margin:0;padding:0;box-sizing:border-box;}
   html,body{height:100%;}
-  body{
-    font-family:'Segoe UI',system-ui,sans-serif;color:var(--ink);
-    background:#0c0e1f;overflow:hidden;display:flex;align-items:center;justify-content:center;
-  }
+  body{font-family:'Segoe UI',system-ui,sans-serif;color:var(--ink);background:#0c0e1f;overflow:hidden;display:flex;align-items:center;justify-content:center;}
 
-  /* --- Живой фон: северное сияние --- */
   .aurora{position:fixed;inset:-20%;z-index:0;filter:blur(70px);opacity:.55;
     background:
       radial-gradient(40% 50% at 25% 30%, rgba(120,90,255,.55), transparent 70%),
       radial-gradient(45% 55% at 75% 25%, rgba(255,150,90,.45), transparent 70%),
       radial-gradient(50% 60% at 50% 80%, rgba(90,200,255,.40), transparent 70%);
     animation:drift 18s ease-in-out infinite alternate;}
-  @keyframes drift{
-    0%{transform:translate(-3%,-2%) scale(1);}
-    100%{transform:translate(3%,2%) scale(1.08);}
-  }
-  .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
-    background:radial-gradient(120% 120% at 50% 40%, transparent 55%, rgba(6,7,18,.85) 100%);}
+  @keyframes drift{0%{transform:translate(-3%,-2%) scale(1);}100%{transform:translate(3%,2%) scale(1.08);}}
+  .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 120% at 50% 40%, transparent 55%, rgba(6,7,18,.85) 100%);}
 
-  /* --- Частицы --- */
   #particles{position:fixed;inset:0;z-index:2;pointer-events:none;}
-  .pt{position:absolute;border-radius:50%;background:var(--gold-soft);
-    box-shadow:0 0 8px 2px rgba(246,201,119,.6);animation:float linear infinite;}
-  @keyframes float{
-    0%{transform:translateY(20px) translateX(0);opacity:0;}
-    15%{opacity:.9;}
-    85%{opacity:.7;}
-    100%{transform:translateY(-110vh) translateX(40px);opacity:0;}
-  }
+  .pt{position:absolute;border-radius:50%;background:var(--gold-soft);box-shadow:0 0 8px 2px rgba(246,201,119,.6);animation:float linear infinite;}
+  @keyframes float{0%{transform:translateY(20px) translateX(0);opacity:0;}15%{opacity:.9;}85%{opacity:.7;}100%{transform:translateY(-110vh) translateX(40px);opacity:0;}}
 
-  /* --- Карточка --- */
-  .card{
-    position:relative;z-index:3;text-align:center;padding:54px 40px 44px;max-width:540px;width:90%;
+  .card{position:relative;z-index:3;text-align:center;padding:54px 40px 44px;max-width:540px;width:90%;
     background:var(--glass);border:1px solid var(--line);border-radius:28px;
     backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
     box-shadow:0 30px 80px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08);
-    animation:rise 1s cubic-bezier(.2,.8,.2,1) both;
-  }
+    animation:rise 1s cubic-bezier(.2,.8,.2,1) both;}
   @keyframes rise{from{opacity:0;transform:translateY(26px) scale(.97);}to{opacity:1;transform:none;}}
 
-  /* Медвед в шарфе */
-  .bear-wrap{position:relative;width:140px;height:140px;margin:0 auto 6px;}
-  .halo{position:absolute;inset:-18px;border-radius:50%;
-    background:radial-gradient(circle, rgba(246,201,119,.35), transparent 65%);
-    animation:breathe 4s ease-in-out infinite;}
+  /* --- Медвед из CSS --- */
+  .bear-wrap{position:relative;width:150px;height:150px;margin:0 auto 4px;animation:doze 5s ease-in-out infinite;transform-origin:bottom center;}
+  @keyframes doze{0%,100%{transform:rotate(-4deg);}50%{transform:rotate(4deg) translateY(-4px);}}
+  .halo{position:absolute;inset:-22px;border-radius:50%;background:radial-gradient(circle, rgba(246,201,119,.35), transparent 65%);animation:breathe 4s ease-in-out infinite;z-index:0;}
   @keyframes breathe{0%,100%{transform:scale(1);opacity:.7;}50%{transform:scale(1.12);opacity:1;}}
-  .bear{position:relative;font-size:96px;line-height:140px;display:block;
-    animation:doze 5s ease-in-out infinite;transform-origin:bottom center;}
-  @keyframes doze{0%,100%{transform:rotate(-5deg);}50%{transform:rotate(5deg) translateY(-4px);}}
-  .zzz{position:absolute;top:6px;right:-6px;font-size:22px;color:var(--gold-soft);font-weight:bold;
-    animation:zzz 2.6s ease-in-out infinite;}
+
+  .ear{position:absolute;top:14px;width:42px;height:42px;border-radius:50%;background:var(--fur-dark);z-index:1;}
+  .ear.l{left:18px;} .ear.r{right:18px;}
+  .ear::after{content:'';position:absolute;inset:11px;border-radius:50%;background:var(--snout);}
+  .head{position:absolute;top:24px;left:25px;width:100px;height:92px;border-radius:50% 50% 48% 48%;background:var(--fur);z-index:2;box-shadow:inset 0 -8px 14px rgba(0,0,0,.18);}
+  .snout{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:54px;height:40px;border-radius:50%;background:var(--snout);z-index:3;}
+  .nose{position:absolute;top:7px;left:50%;transform:translateX(-50%);width:18px;height:13px;border-radius:50%;background:#2c1c10;z-index:4;}
+  .mouth{position:absolute;top:18px;left:50%;transform:translateX(-50%);width:20px;height:11px;border:2px solid #2c1c10;border-top:none;border-radius:0 0 20px 20px;z-index:4;}
+  .eye{position:absolute;top:30px;width:9px;height:13px;border-radius:50%;background:#2c1c10;z-index:4;animation:blink 4.5s infinite;}
+  .eye.l{left:42px;} .eye.r{right:42px;}
+  @keyframes blink{0%,92%,100%{transform:scaleY(1);}96%{transform:scaleY(.1);}}
+  /* закрытые глазки (сон) */
+  .eye{height:3px;top:36px;border-radius:3px;}
+
+  /* шарф */
+  .scarf{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);width:96px;height:24px;border-radius:14px;
+    background:repeating-linear-gradient(45deg,#5aa0e0,#5aa0e0 9px,#eaf3fc 9px,#eaf3fc 18px);
+    z-index:5;box-shadow:0 4px 10px rgba(0,0,0,.25);}
+  .scarf::after{content:'';position:absolute;right:8px;top:18px;width:20px;height:30px;border-radius:0 0 8px 8px;
+    background:repeating-linear-gradient(45deg,#5aa0e0,#5aa0e0 9px,#eaf3fc 9px,#eaf3fc 18px);}
+
+  .zzz{position:absolute;top:2px;right:-4px;font-size:20px;color:var(--gold-soft);font-weight:bold;z-index:6;letter-spacing:2px;animation:zzz 2.6s ease-in-out infinite;}
   @keyframes zzz{0%{opacity:0;transform:translate(0,6px) scale(.7);}40%{opacity:1;}100%{opacity:0;transform:translate(14px,-16px) scale(1.1);}}
 
-  h1{font-size:33px;font-weight:700;margin:14px 0 12px;letter-spacing:.3px;
-    background:linear-gradient(120deg,var(--gold-soft),var(--gold));
-    -webkit-background-clip:text;background-clip:text;color:transparent;}
+  h1{font-size:33px;font-weight:700;margin:18px 0 12px;letter-spacing:.3px;
+    background:linear-gradient(120deg,var(--gold-soft),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;}
   .lead{color:var(--muted);font-size:17px;line-height:1.65;margin-bottom:26px;}
-
-  /* Лента статуса */
-  .status{display:inline-flex;align-items:center;gap:10px;padding:9px 18px;border-radius:999px;
-    background:rgba(246,201,119,.10);border:1px solid rgba(246,201,119,.30);font-size:14px;color:var(--gold-soft);}
-  .dot{width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 0 rgba(246,201,119,.7);
-    animation:pulse 2s infinite;}
+  .status{display:inline-flex;align-items:center;gap:10px;padding:9px 18px;border-radius:999px;background:rgba(246,201,119,.10);border:1px solid rgba(246,201,119,.30);font-size:14px;color:var(--gold-soft);}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--gold);animation:pulse 2s infinite;}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(246,201,119,.6);}70%{box-shadow:0 0 0 10px rgba(246,201,119,0);}100%{box-shadow:0 0 0 0 rgba(246,201,119,0);}}
-
   .foot{margin-top:30px;font-size:13px;color:#6b73a0;letter-spacing:.4px;}
   .foot .honey{color:var(--gold);}
 
-  @media(max-width:480px){
-    .card{padding:42px 26px 36px;}
-    h1{font-size:27px;}
-    .bear{font-size:80px;line-height:120px;}
-    .bear-wrap{width:120px;height:120px;}
-  }
+  @media(max-width:480px){.card{padding:42px 26px 36px;}h1{font-size:27px;}.bear-wrap{transform:scale(.85);}}
 </style>
 </head>
 <body>
@@ -96,13 +84,17 @@
   <div class="card">
     <div class="bear-wrap">
       <div class="halo"></div>
-      <span class="bear">🧣🐻</span>
-      <span class="zzz">z<span style="animation-delay:.4s">z</span><span style="animation-delay:.8s">z</span></span>
+      <span class="zzz">zzz</span>
+      <div class="ear l"></div><div class="ear r"></div>
+      <div class="head"></div>
+      <div class="eye l"></div><div class="eye r"></div>
+      <div class="snout"><div class="nose"></div><div class="mouth"></div></div>
+      <div class="scarf"></div>
     </div>
     <h1>Медвед ушёл в спячку</h1>
     <p class="lead">Сайт ненадолго отдыхает. Я коплю силы, мёд и новые идеи —<br>и скоро вернусь ещё теплее и умнее.</p>
     <span class="status"><span class="dot"></span> Вернусь совсем скоро</span>
-    <div class="foot">Спасибо, что ждёте <span class="honey">🍯</span> &nbsp;·&nbsp; Medved AI</div>
+    <div class="foot">Спасибо, что ждёте <span class="honey">&#127855;</span> &nbsp;·&nbsp; Medved AI</div>
   </div>
 
 <script>
