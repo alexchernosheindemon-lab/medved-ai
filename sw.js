@@ -1,0 +1,40 @@
+const CACHE = 'medved-v7';
+const SHELL = ['/', '/index.html', '/icon.svg', '/icon-192.png', '/manifest.webmanifest'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (e) => {
+  // Удаляем кэши прежних версий
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  const url = new URL(req.url);
+  // Не трогаем POST, чужие домены и API
+  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+
+  // Сначала сеть, при отсутствии связи — кэш
+  e.respondWith(
+    fetch(req)
+      .then((res) => {
+        // Кэшируем только успешные ответы
+        if (res.ok && res.type === 'basic') {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy));
+        }
+        return res;
+      })
+      .catch(async () => {
+        const hit = await caches.match(req);
+        if (hit) return hit;
+        if (req.mode === 'navigate') {
+          const home = await caches.match('/index.html');
+          if (home) return home;
+        }
+        return Response.error();
+      })
+  );
+});
