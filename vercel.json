@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "api/stream.js": { "maxDuration": 30 },
+    "api/summarize.js": { "maxDuration": 20 }
+  }
+}
