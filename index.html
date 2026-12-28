@@ -226,7 +226,7 @@ textarea#input:focus-visible{outline:2px solid var(--accent);outline-offset:0;}
       <div class="hgroup">
         <select id="persona" aria-label="Характер"><option value="wise">🧘 Мудрый</option><option value="joker">😄 Шутник</option><option value="philosopher">🌌 Философ</option><option value="storyteller">🔥 Сказитель</option></select>
         <button id="modeFast" class="mode-btn active" title="Быстрые ответы" aria-label="Быстрый режим">⚡<span class="lbl"> Быстро</span></button>
-        <button id="modeThink" class="mode-btn" title="Думать дольше и показывать рассуждения" aria-label="Режим размышления">🧠<span class="lbl"> Думать</span></button>
+        <button id="modeThink" class="mode-btn" title="Думать дольше и объяснять решение" aria-label="Режим размышления">🧠<span class="lbl"> Думать</span></button>
         <button id="hwBtn" class="mode-btn" title="Помощь с домашкой: решает пошагово" aria-label="Режим домашки">📚<span class="lbl"> Домашка</span></button>
         <button id="searchBtn" class="mode-btn" title="Всегда искать в интернете (иначе Медвед решает сам)" aria-label="Всегда искать в интернете">🌐<span class="lbl"> Поиск</span></button>
         <button class="mode-btn" onclick="cycleTheme()" title="Сменить тему" aria-label="Сменить тему">🌗</button>
@@ -266,14 +266,14 @@ function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show')
 /* ============ Состояние ============ */
 const settings=Object.assign({persona:'wise',think:false,hw:false,search:false},store.json('medvedSettings',{}));
 let thinkMode=settings.think,hwMode=settings.hw,searchMode=settings.search,persona=settings.persona;
-let ttsOn=false,listening=false,recog=null,controller=null,busy=false;
+let ttsOn=false,listening=false,recog=null,controller=null,busy=false,pendingNavigation=null;
 let ttsVoice=null,ttsRate=1.35;
 let userName=store.get('medvedUserName',null),waitingForName=false;
 let chats=store.json('medvedChats',{});
 let currentChat=store.get('medvedCurrent',null);
 const themes=[['dark','🌙 Тёмная'],['light','☀️ Светлая'],['honey','🍯 Мёд'],['indigo','🔮 Индиго'],['forest','🌲 Лес'],['sunset','🌅 Закат']];
 let themeIdx=parseInt(store.get('medvedTheme','0'))||0;if(!themes[themeIdx])themeIdx=0;
-let pendingImage=null,lastImage=null,lastImageIdx=-1,stick=true,quotaWarned=false,summarizing=false;
+let pendingImage=null,lastImage=null,lastImageIdx=-1,lastImageChat=null,stick=true,quotaWarned=false,summarizing=false;
 const MARK='🖼️ (картинка)';
 
 function cur(){return chats[currentChat];}
@@ -294,14 +294,21 @@ applyTheme();
 /* ============ Markdown (свой, безопасный: сначала экранируем HTML) ============ */
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function inline(s){
-  const codes=[];
-  s=s.replace(/`([^`\n]+)`/g,(m,c)=>{codes.push(c);return '\u0000'+(codes.length-1)+'\u0000';});
-  s=esc(s);
-  s=s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,(m,t,u)=>'<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+t+'</a>');
-  s=s.replace(/\*\*(?=\S)([^*\n]*?\S)\*\*/g,'<b>$1</b>');
-  s=s.replace(/(^|[^*\w])\*(?=\S)([^*\n]*?\S)\*(?![*\w])/g,'$1<i>$2</i>');
-  s=s.replace(/~~(?=\S)([^~\n]*?\S)~~/g,'<s>$1</s>');
-  return s.replace(/\u0000(\d+)\u0000/g,(m,i)=>'<code>'+esc(codes[i])+'</code>');
+  const tokens=String(s).split(/(`[^`\n]+`|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/g);
+  function format(t){
+    return esc(t).replace(/\*\*(?=\S)([^*\n]*?\S)\*\*/g,'<b>$1</b>')
+      .replace(/(^|[^*\w])\*(?=\S)([^*\n]*?\S)\*(?![*\w])/g,'$1<i>$2</i>')
+      .replace(/~~(?=\S)([^~\n]*?\S)~~/g,'<s>$1</s>');
+  }
+  return tokens.map((t,i)=>{
+    if(i%2===0)return format(t);
+    if(t.startsWith('`'))return '<code>'+esc(t.slice(1,-1))+'</code>';
+    const m=t.match(/^\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)$/);
+    if(!m)return format(t);
+    try{const u=new URL(m[2]);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return format(t);
+      return '<a href="'+esc(u.href)+'" target="_blank" rel="noopener noreferrer">'+format(m[1])+'</a>';
+    }catch{return format(t);}
+  }).join('');
 }
 const LIST_RE=/^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
 const FENCE_RE=/^\s*```\s*([\w+#.-]*)\s*$/;
@@ -415,6 +422,18 @@ function addSources(row,list){
   const l=document.createElement('div');l.textContent='🌐 Источники:';d.appendChild(l);
   arr.forEach((s,i)=>{const a=document.createElement('a');a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='['+(i+1)+'] '+s.title;d.appendChild(a);});
   row._col.insertBefore(d,row._acts||null);
+  const walker=document.createTreeWalker(row._bub,NodeFilter.SHOW_TEXT);
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  for(const node of nodes){
+    if(node.parentElement.closest('a,code,pre')||! /\[\d+\]/.test(node.textContent))continue;
+    const fragment=document.createDocumentFragment();
+    for(const part of node.textContent.split(/(\[\d+\])/g)){
+      const m=part.match(/^\[(\d+)\]$/);const source=m&&arr[Number(m[1])-1];
+      if(source){const link=document.createElement('a');link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=part;link.title=source.title;fragment.appendChild(link);}
+      else fragment.appendChild(document.createTextNode(part));
+    }
+    node.replaceWith(fragment);
+  }
 }
 function showError(row,msg){
   row._bub.classList.add('err');row._bub.textContent=msg+' ';
@@ -444,25 +463,29 @@ function parseName(t){
 
 /* ============ Чаты ============ */
 function newChat(){
-  if(busy)stopGen();
+  if(busy){pendingNavigation=()=>newChat();stopGen();return;}
   const id='c'+Date.now();chats[id]={id,title:'Новый диалог',created:Date.now(),history:[],summary:'',sumCount:0,titled:false};
   currentChat=id;saveChats();closeDrawer();renderCurrent();renderChatList();
 }
-function openChat(id){if(!chats[id])return;if(busy)stopGen();currentChat=id;saveChats();closeDrawer();renderCurrent();renderChatList();}
+function openChat(id){if(!chats[id])return;if(busy){pendingNavigation=()=>openChat(id);stopGen();return;}currentChat=id;saveChats();closeDrawer();renderCurrent();renderChatList();}
 function renderCurrent(){
-  chat.innerHTML='';stick=true;$('toBottom').classList.remove('show');waitingForName=false;
+  clearImage();chat.innerHTML='';stick=true;$('toBottom').classList.remove('show');waitingForName=false;
   const c=cur();if(!c)return;
   if(!c.history.length){showWelcome();return;}
-  c.history.forEach(m=>{if(m.role==='user')addUser((m.img?'🖼️ ':'')+m.content);else addBot(m.content);});
+  c.history.forEach(m=>{if(m.role==='user')addUser((m.img?'🖼️ ':'')+m.content);else {const row=addBot(m.content);if(m.sources)addSources(row,m.sources);}});
   refreshRegen();scrollDown(true);
 }
 function renameChat(id,ev){ev.stopPropagation();const t=prompt('Новое название:',chats[id].title);if(t&&t.trim()){chats[id].title=t.trim().slice(0,60);chats[id].titled=true;saveChats();renderChatList();}}
 function deleteChat(id,ev){
   ev.stopPropagation();if(!confirm('Удалить этот диалог?'))return;
-  if(id===currentChat&&busy)stopGen();
+  if(id===currentChat&&busy){pendingNavigation=()=>removeChat(id);stopGen();return;}
+  removeChat(id);
+}
+function removeChat(id){
+  if(!chats[id])return;
   delete chats[id];
   if(currentChat===id){const k=Object.values(chats).sort((a,b)=>b.created-a.created);currentChat=k[0]?k[0].id:null;}
-  saveChats();if(!currentChat)newChat();else{renderCurrent();renderChatList();}
+  saveChats();if(!currentChat)newChat();else if(!busy){renderCurrent();renderChatList();}else renderChatList();
 }
 function renderChatList(){
   const l=$('chatList');l.innerHTML='';
@@ -485,7 +508,7 @@ function startChat(){
   }else{renderCurrent();renderChatList();}
   if(!matchMedia('(pointer:coarse)').matches)ta.focus();
 }
-function resetAll(){if(!confirm('Стереть все чаты и имя?'))return;try{localStorage.clear();}catch(e){}location.reload();}
+function resetAll(){if(!confirm('Стереть все чаты и имя?'))return;try{for(const k of Object.keys(localStorage))if(k.startsWith('medved'))localStorage.removeItem(k);}catch(e){}location.reload();}
 function downloadChat(){
   const c=cur();if(!c||!c.history.length){toast('В этом чате пока пусто');return;}
   const t=c.history.map(m=>(m.role==='user'?(userName||'Ты')+': ':'Медвед: ')+m.content).join('\n\n');
@@ -532,13 +555,15 @@ function toggleMic(){
 
 /* ============ Картинки ============ */
 function loadImage(file){
+  if(file&&file.size>24*1024*1024){toast('Картинка слишком большая');return;}
   if(!file||!file.type.startsWith('image/')){toast('Это не картинка 🤔');return;}
   const url=URL.createObjectURL(file),img=new Image();
   img.onload=()=>{
     const max=1280,k=Math.min(1,max/Math.max(img.width,img.height));
     const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(img.width*k));cv.height=Math.max(1,Math.round(img.height*k));
     const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(img,0,0,cv.width,cv.height);
-    const data=cv.toDataURL('image/jpeg',0.85);URL.revokeObjectURL(url);
+    let data=cv.toDataURL('image/jpeg',0.85);if(data.length>3900000)data=cv.toDataURL('image/jpeg',0.65);URL.revokeObjectURL(url);
+    if(data.length>3900000){toast('Картинка слишком большая после сжатия');return;}
     pendingImage={mime:'image/jpeg',data:data.split(',')[1],url:data};renderAttach();ta.focus();
   };
   img.onerror=()=>{URL.revokeObjectURL(url);toast('Не получилось открыть эту картинку 😢');};
@@ -583,7 +608,7 @@ async function send(opts){
   const img=pendingImage;pendingImage=null;renderAttach();
   ta.value='';autosize();
   c.history.push({role:'user',content:text||MARK,img:!!img});
-  lastImage=img;lastImageIdx=c.history.length-1;
+  lastImage=img;lastImageIdx=c.history.length-1;lastImageChat=c.id;
   if(!c.titled){c.title=(text||'Картинка').slice(0,28)+((text||'').length>28?'…':'');c.titled=true;}
   renderChatList();saveChats();
   addUser(text,img&&img.url);
@@ -596,7 +621,7 @@ async function regenerate(){
   const last=h[idx];if(!last||last.role!=='user')return;
   let img=null;
   if(last.img){
-    if(lastImage&&lastImageIdx===idx)img=lastImage;
+    if(lastImage&&lastImageChat===c.id&&lastImageIdx===idx)img=lastImage;
     else{toast('Картинку нужно прикрепить заново 🖼️');return;}
   }
   if(h[h.length-1].role==='assistant')h.pop();
@@ -611,45 +636,48 @@ async function ask(text,img){
   const row=addPending();let full='',thinking='',sources=null,truncated=false,raf=0;
   const render=()=>{raf=0;row._bub.innerHTML=md(full);scrollDown();};
   controller=new AbortController();
+  let timedOut=false;const timeout=setTimeout(()=>{timedOut=true;controller?.abort();},34000);
   const payload={message:text,history:c.history.slice(0,-1).slice(-8).map(m=>({role:m.role,content:m.content})),memory:c.summary||'',userName:userName||'',think:thinkMode,hw:hwMode,search:searchMode,persona,image:img?{mime:img.mime,data:img.data}:null};
   try{
     const res=await fetch('/api/stream',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify(payload)});
     if(!res.ok){let e='Сервер ответил ошибкой ('+res.status+')';try{e=(await res.json()).error||e;}catch(x){}throw new Error(e);}
-    const reader=res.body.getReader(),dec=new TextDecoder();let buf='';
+    const reader=res.body.getReader(),dec=new TextDecoder();let buf='',complete=false;
     const onLine=ln=>{
-      const t=ln.trim();if(!t.startsWith('data:'))return;const p=t.slice(5).trim();if(!p||p==='[DONE]')return;
+      const t=ln.trim();if(!t.startsWith('data:'))return;const p=t.slice(5).trim();if(p==='[DONE]'){complete=true;return;}if(!p)return;
       let j;try{j=JSON.parse(p);}catch(x){return;}
       if(j.error)throw new Error(j.error);
-      if(j.status)setWait(row,j.status==='search'?'🔍 Ищу в интернете…':'👀 Рассматриваю картинку…');
+      if(j.status)setWait(row,({prepare:'🐻 Готовлю ответ…',search:'🔍 Ищу и читаю источники…',vision:'👀 Рассматриваю картинку…',generate:'💭 Готовлю ответ…',retry:'⏳ Переключаю модель…',search_empty:'Источники не найдены, готовлю ответ…'})[j.status]||'Медвед думает…');
       if(j.sources)sources=j.sources;
       if(j.thinking){thinking+=j.thinking;const tc=ensureThinking(row);tc.textContent=thinking;tc.scrollTop=tc.scrollHeight;scrollDown();}
-      if(j.chunk!=null){full+=j.chunk;if(!raf)raf=requestAnimationFrame(render);}
+      if(j.chunk!=null){full+=j.chunk;if(!raf)raf=setTimeout(render,65);}
       if(j.truncated)truncated=true;
     };
     while(true){const {done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();lines.forEach(onLine);}
-    if(buf)onLine(buf);
+    buf+=dec.decode();if(buf)onLine(buf);
+    if(!complete)truncated=true;
     if(!full)throw new Error('Медвед промолчал 😢 Попробуй ещё раз.');
     finish(row,c,full,sources,truncated,raf);
   }catch(e){
-    if(raf)cancelAnimationFrame(raf);
-    const aborted=e.name==='AbortError';
+    if(raf)clearTimeout(raf);
+    const aborted=e.name==='AbortError'&&!timedOut;
     if(full){finish(row,c,full,sources,true,0,aborted?'⏹ Остановлено':null);if(!aborted)toast(e.message||'Связь оборвалась');}
     else if(aborted){row.remove();toast('⏹ Остановлено');}
-    else showError(row,e instanceof TypeError?'Нет связи с сервером 😢':(e.message||'Ошибка связи 😢'));
+    else showError(row,timedOut?'Время ожидания истекло. Попробуй ещё раз.':e instanceof TypeError?'Нет связи с сервером 😢':(e.message||'Ошибка связи 😢'));
   }finally{
-    controller=null;busy=false;setBusyUI(false);refreshRegen();saveChats();
+    clearTimeout(timeout);controller=null;busy=false;setBusyUI(false);refreshRegen();saveChats();
+    const navigate=pendingNavigation;pendingNavigation=null;if(navigate)navigate();
   }
 }
 
 function finish(row,c,full,sources,truncated,raf,note){
-  if(raf)cancelAnimationFrame(raf);
+  if(raf)clearTimeout(raf);
   let shown=full;
-  if(note)shown+='\n\n*'+note+'*';else if(truncated)shown+='\n\n*…ответ оборван по длине. Напиши «продолжай».*';
+  if(note)shown+='\n\n*'+note+'*';else if(truncated)shown+='\n\n*…ответ прерван. Напиши «продолжай» или повтори запрос.*';
   row._bub.innerHTML=md(shown);
   if(row._thinkBox)row._thinkBox.open=false;
   addActs(row,full);if(sources)addSources(row,sources);
-  c.history.push({role:'assistant',content:full});
-  if(c.history.length>100){const cut=c.history.length-100;c.history.splice(0,cut);c.sumCount=Math.max(0,(c.sumCount||0)-cut);lastImageIdx-=cut;}
+  c.history.push({role:'assistant',content:shown,...(Array.isArray(sources)?{sources:sources.slice(0,6)}:{})});
+  if(c.history.length>100){const cut=c.history.length-100;c.history.splice(0,cut);c.sumCount=Math.max(0,(c.sumCount||0)-cut);if(lastImageChat===c.id)lastImageIdx-=cut;}
   scrollDown();speak(full);
   if(c.history.length>16)maybeSummarize(c);
 }
@@ -658,9 +686,10 @@ async function maybeSummarize(c){
   const upto=c.history.length-8,from=c.sumCount||0;
   if(summarizing||upto-from<8)return;
   summarizing=true;
+  const boundary=c.history[upto-1];
   try{
     const r=await fetch('/api/summarize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:c.history.slice(from,upto).map(m=>({role:m.role,content:m.content})),prev:c.summary||''})});
-    const d=await r.json();if(d.summary){c.summary=d.summary;c.sumCount=upto;saveChats();}
+    const d=await r.json();if(d.updated&&d.summary&&chats[c.id]===c){const index=c.history.indexOf(boundary);if(index>=0){c.summary=d.summary;c.sumCount=index+1;saveChats();}}
   }catch(e){}
   summarizing=false;
 }
