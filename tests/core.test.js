@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { cleanHistory,sanitizeInput,buildSystemPrompt,planSearch,makeQueries,realUrl,FAST,MODEL } from '../api/_shared.js';
+import { sameOrigin,readBody,reserve,clientKey,MAX_BODY } from '../api/_security.js';
+import { publicIPv4,pageUrl,extractText } from '../api/_pages.js';
+import handler,{mergeSources,modelOrder,readSSE} from '../api/stream.js';
+import summarize from '../api/summarize.js';
+function req(body={},headers={}){return {method:'POST',body,headers:{'content-type':'application/json',host:'medved.test',...headers},socket:{remoteAddress:'8.8.8.8'}};}
+class Res extends EventEmitter{
+  headers={};chunks=[];statusCode=200;writableEnded=false;destroyed=false;
+  setHeader(k,v){this.headers[k]=v;}
+  status(n){this.statusCode=n;return this;}
+  json(v){this.value=v;this.writableEnded=true;return this;}
+  flushHeaders(){this.headersSent=true;}
+  write(v){this.chunks.push(v);}
+  end(){this.writableEnded=true;}
+}
+const sse=(...items)=>new Response(items.map(j=>'data: '+(typeof j==='string'?j:JSON.stringify(j))+'\n\n').join(''));
+test('history rejects system roles and preserves repeated questions',()=>{
+  assert.deepEqual(cleanHistory([{role:'system',content:'x'},{role:'user',content:'ok'}]),[{role:'user',content:'ok'}]);
+  assert.equal(sanitizeInput({message:'ok',history:[{role:'user',content:'ok'}]}).history.length,1);
+  assert.equal(sanitizeInput({message:'x'.repeat(7000)}).message.length,6000);
+  assert.equal(sanitizeInput({persona:'__proto__'}).persona,'wise');
+});
+test('valid image signatures and invalid base64',()=>{
+  assert.equal(sanitizeInput({image:{mime:'image/jpeg',data:'YWJj'}}).image,null);
+  assert.equal(sanitizeInput({image:{mime:'image/jpeg',data:'/9j/'}}).image.mime,'image/jpeg');
+});
+test('memory is not inserted into system message',()=>assert(!buildSystemPrompt({memory:'SECRET_TEST',persona:'wise'}).includes('SECRET_TEST')));
+test('fast/think route and deterministic search',async()=>{
+  assert.deepEqual(modelOrder(false),[FAST,MODEL]);
+  assert.deepEqual(modelOrder(true),[MODEL,FAST]);
+  assert.deepEqual(await planSearch('Привет!','auto'),[]);
+  assert.deepEqual(await planSearch('Напиши рассказ','auto'),[]);
+  assert.equal((await planSearch('Погода сегодня','auto')).length,1);
+  assert.match(makeQueries('А сегодня?',[{role:'user',content:'Погода в Москве'}])[0],/Москва|Москве/);
+});
+test('origin and body protection',()=>{
+  assert(sameOrigin(req({}, {origin:'https://medved.test'})));
+  assert(!sameOrigin(req({}, {origin:'https://other.test'})));
+  assert(!sameOrigin(req({}, {'sec-fetch-site':'cross-site'})));
+  assert.throws(()=>readBody(req({}, {'content-length':String(MAX_BODY+1)})),e=>e.status===413);
+  assert.throws(()=>readBody(req('notjson')),e=>e.status===400);
+});
+test('concurrency reservation releases safely and ignores spoofed XFF',()=>{
+  const r=req({}, {'x-forwarded-for':'1.2.3.4'});
+  if(!process.env.VERCEL)assert.equal(clientKey(r),'8.8.8.8');
+  const release=reserve(r,'test',{concurrent:1,max:3});
+  assert.equal(typeof release,'function');assert.equal(reserve(r,'test',{concurrent:1,max:3}),null);
+  release();release();const next=reserve(r,'test',{concurrent:1,max:3});assert(next);next();
+});
+test('SSRF guards, URL dedupe and excerpt extraction',()=>{
+  for(const ip of ['127.0.0.1','10.0.0.2','169.254.169.254','100.64.0.2','172.16.0.1','192.168.0.1','::1','198.18.0.1'])assert(!publicIPv4(ip),ip);
+  assert(publicIPv4('8.8.8.8'));
+  for(const u of ['http://example.org','https://127.0.0.1','https://[::1]','https://server.local','https://x.example.org:444','https://user@site.org'])assert.equal(pageUrl(u),null,u);
+  assert(pageUrl('https://example.org/news'));assert.equal(realUrl('?uddg=%GG'),'');
+  assert.equal(extractText('<script>bad</script><p>Hello &amp; bye</p>'),'Hello & bye');
+  assert.equal(mergeSources([[{url:'https://example.org/a#x'},{url:'https://example.org/a#y'}]]).length,1);
+});
+test('SSE parser handles split UTF-8, CRLF and final event',async()=>{
+  const data=new TextEncoder().encode('data: {"chunk":"🐻 привет"}\r\n\r\ndata: {"chunk":"!"}');
+  const r=new Response(new ReadableStream({start(c){for(let i=0;i<data.length;i+=2)c.enqueue(data.slice(i,i+2));c.close();}}));
+  const events=[];await readSSE(r,j=>events.push(j.chunk));assert.deepEqual(events,['🐻 привет','!']);
+});
+test('mocked stream: fast, fallback, terminal SSE, no duplicate answer',async()=>{
+  const old=global.fetch, prior=process.env.GROQ_API_KEY;process.env.GROQ_API_KEY='test';
+  const used=[];
+  global.fetch=async(url,opt)=>{const b=JSON.parse(opt.body);used.push(b.model);if(used.length===1)return new Response('',{status:503});return sse({choices:[{delta:{content:'Привет!'},finish_reason:'stop'}]},'[DONE]');};
+  try{const res=new Res();await handler(req({message:'Привет'}),res);
+    assert.deepEqual(used,[FAST,MODEL]);assert.match(res.chunks.join(''),/Привет!/);assert.match(res.chunks.join(''),/\[DONE\]/);assert(res.writableEnded);
+  }finally{global.fetch=old;if(prior===undefined)delete process.env.GROQ_API_KEY;else process.env.GROQ_API_KEY=prior;}
+});
+test('mocked search uses multiple queries, sources and page text fallback',async()=>{
+  const old=global.fetch, prior=process.env.GROQ_API_KEY;process.env.GROQ_API_KEY='test';
+  let searches=0;
+  global.fetch=async(url,opt)=>{
+    if(url.includes('duckduckgo')){searches++;return new Response('<a class="result__a" href="http://example.org/news">News</a><a class="result__snippet">Text</a>');}
+    if(url.includes('wikipedia'))return Response.json({query:{search:[]}});
+    const b=JSON.parse(opt.body);assert.match(b.messages.at(-1).content,/webEvidence/);return sse({choices:[{delta:{content:'Ответ [1]'},finish_reason:'stop'}]});
+  };
+  try{const res=new Res();await handler(req({message:'Какая погода в Москве? Какие новости сегодня?',search:true}),res);
+    assert.equal(searches,2);assert.match(res.chunks.join(''),/"sources"/);assert.match(res.chunks.join(''),/Ответ \[1\]/);
+  }finally{global.fetch=old;if(prior===undefined)delete process.env.GROQ_API_KEY;else process.env.GROQ_API_KEY=prior;}
+});
+test('summary failure marks summary as unchanged',async()=>{
+  const old=global.fetch, prior=process.env.GROQ_API_KEY;process.env.GROQ_API_KEY='test';
+  global.fetch=async()=>new Response('',{status:503});
+  try{const res=new Res();await summarize(req({messages:[{role:'user',content:'Привет'}],prev:'old'}),res);assert.deepEqual(res.value,{summary:'old',updated:false});}
+  finally{global.fetch=old;if(prior===undefined)delete process.env.GROQ_API_KEY;else process.env.GROQ_API_KEY=prior;}
+});
+test('client markdown keeps untrusted input escaped',()=>{
+  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');const source=html.slice(html.indexOf('function esc('),html.indexOf('const LIST_RE'));
+  const ctx=vm.createContext({URL});vm.runInContext(source,ctx);
+  const output=ctx.inline('[example](https://example.org/\u0000) <img src=x onerror=alert(1)> `<script>`');
+  assert(!output.includes('<img'));assert(!output.includes('<script>'));assert.match(output,/&lt;img/);
+  assert(!ctx.inline('[x](javascript:alert(1))').includes('<a '));
+});

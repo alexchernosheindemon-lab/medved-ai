@@ -406,11 +406,27 @@ body[data-motion=paused] *,body[data-motion=paused] *::before,body[data-motion=p
   .mascot:hover .bear,button:active{transform:none!important}
 }
 
+
+/* Local audio settings, using existing sidebar controls and palette. */
+#landingMusic{position:absolute;top:20px;left:24px;z-index:4;font:inherit;font-size:13px;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:7px 10px;cursor:pointer}
+#audioSettings{flex:0 0 auto;margin:4px 10px 6px;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:11px;color:var(--text);font-size:13px}
+#audioSettings summary{padding:10px;cursor:pointer;list-style-position:inside}
+.audio-options{padding:0 10px 10px;display:flex;flex-direction:column;gap:8px}
+.audio-options label{display:flex;align-items:center;gap:7px;justify-content:space-between;min-width:0}
+.audio-options input[type=checkbox]{accent-color:var(--accent);flex-shrink:0}
+.audio-options input[type=range]{width:100%;min-width:0;accent-color:var(--accent)}
+.audio-options .audio-volume{display:flex;flex-direction:column;align-items:stretch;gap:3px;color:var(--muted)}
+#audioStatus:empty{display:none}
+#audioStatus{font-size:12px;color:var(--muted)}
+@media(max-width:800px){#landingMusic{top:15px;left:16px}}
+@media(max-height:580px){.audio-options{max-height:140px;overflow:auto}}
+
 </style>
 </head>
 <body data-theme="winter">
 
 <div id="landing"><div id="sprout" aria-hidden="true"></div><div class="page">
+  <button id="landingMusic" type="button" aria-pressed="true">♫ Музыка вкл.</button>
   <select id="landingTheme" class="theme-select landing-theme" aria-label="Цветовая тема" onchange="selectTheme(this.value)"><option value="6">❄ Новый год</option><option value="0">🌙 Тёмная</option><option value="1">☀ Светлая</option><option value="2">🍯 Мёд</option><option value="3">🔮 Индиго</option><option value="4">🌲 Лес</option><option value="5">🌅 Закат</option></select>
   <section class="hero">
     <div class="winter-scene winter-only" aria-hidden="true"><div class="winter-tree left"><div class="trunk"></div><div class="tier"></div><div class="tier"></div><div class="tier"></div><div class="tree-star">✦</div><i class="ornament"></i><i class="ornament"></i><i class="ornament"></i><i class="ornament"></i><i class="ornament"></i></div><div class="winter-tree right"><div class="trunk"></div><div class="tier"></div><div class="tier"></div><div class="tier"></div><div class="tree-star">✦</div><i class="ornament"></i><i class="ornament"></i><i class="ornament"></i><i class="ornament"></i><i class="ornament"></i></div><div class="winter-gift"></div><div class="winter-gift right"></div></div>
@@ -443,6 +459,15 @@ body[data-motion=paused] *,body[data-motion=paused] *::before,body[data-motion=p
     <div class="side-head"><span>🐻 Чаты</span><button id="closeSide" onclick="closeDrawer()" aria-label="Закрыть меню">✕</button></div>
     <button class="side-btn" onclick="newChat()">＋ Новый диалог</button>
     <div id="chatList"></div>
+    <details id="audioSettings"><summary>♫ Звуки</summary>
+      <div class="audio-options">
+        <label for="audioMusic">Фоновая музыка <input id="audioMusic" type="checkbox" checked></label>
+        <label class="audio-volume" for="musicVolume">Громкость музыки <input id="musicVolume" type="range" min="0" max="100" value="22"></label>
+        <label for="audioEffects">Звуки кнопок <input id="audioEffects" type="checkbox" checked></label>
+        <label class="audio-volume" for="effectsVolume">Громкость кнопок <input id="effectsVolume" type="range" min="0" max="100" value="35"></label>
+        <p id="audioStatus" role="status"></p>
+      </div>
+    </details>
     <button id="motionToggle" class="side-btn" type="button" aria-pressed="true" onclick="toggleMotion()">✨ Анимации: вкл.</button>
     <button class="side-btn" onclick="downloadChat()">⬇ Скачать .txt</button>
     <button class="side-btn" onclick="resetAll()">🗑 Сбросить всё</button>
@@ -852,7 +877,9 @@ $('persona').onchange=function(){persona=this.value;saveSettings();};
 syncModeUI();
 
 /* ============ Голос ============ */
-function toggleTTS(){ttsOn=!ttsOn;$('ttsBtn').classList.toggle('active',ttsOn);$('voiceBar').classList.toggle('show',ttsOn);if(!ttsOn&&'speechSynthesis' in window)speechSynthesis.cancel();}
+let speechRun=0;
+function releaseSpeechAudio(){speechRun++;window.medvedAudio?.block('speech',false);}
+function toggleTTS(){ttsOn=!ttsOn;$('ttsBtn').classList.toggle('active',ttsOn);$('voiceBar').classList.toggle('show',ttsOn);if(!ttsOn&&'speechSynthesis' in window){speechSynthesis.cancel();releaseSpeechAudio();}}
 function cleanForSpeech(t){return t.replace(/```[\s\S]*?```/g,' код ').replace(/\[\d+\]/g,'').replace(/[*#`>_~|]/g,'').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu,'').replace(/\s+/g,' ').trim();}
 function loadVoices(){
   if(!('speechSynthesis' in window))return;
@@ -863,16 +890,23 @@ function loadVoices(){
 if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
 $('voiceSel').onchange=function(){store.set('medvedVoice',this.value);ttsVoice=speechSynthesis.getVoices().find(v=>v.name===this.value)||null;};
 $('rateSel').onchange=function(){ttsRate=parseFloat(this.value);};
-function speak(t){if(!ttsOn||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(cleanForSpeech(t).slice(0,600));u.lang='ru-RU';u.rate=ttsRate;if(ttsVoice)u.voice=ttsVoice;speechSynthesis.speak(u);}
+function speak(t){
+  if(!ttsOn||!('speechSynthesis' in window))return;
+  const run=++speechRun;speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(cleanForSpeech(t).slice(0,600));u.lang='ru-RU';u.rate=ttsRate;if(ttsVoice)u.voice=ttsVoice;
+  const done=()=>{if(run===speechRun)releaseSpeechAudio();};u.onend=done;u.onerror=done;
+  window.medvedAudio?.block('speech',true);
+  try{speechSynthesis.speak(u);}catch{done();}
+}
 function toggleMic(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){toast('Голосовой ввод не поддерживается в этом браузере 😢');return;}
   if(listening){recog.stop();return;}
-  recog=new SR();recog.lang='ru-RU';$('micBtn').classList.add('listening');$('micBtn').setAttribute('aria-pressed','true');listening=true;
+  recog=new SR();recog.lang='ru-RU';window.medvedAudio?.block('mic',true);if('speechSynthesis' in window){speechSynthesis.cancel();releaseSpeechAudio();}$('micBtn').classList.add('listening');$('micBtn').setAttribute('aria-pressed','true');listening=true;
   recog.onresult=e=>{ta.value=e.results[0][0].transcript;autosize();};
   recog.onerror=()=>{toast('Не расслышал 🙉');};
-  recog.onend=()=>{$('micBtn').classList.remove('listening');$('micBtn').setAttribute('aria-pressed','false');listening=false;if(ta.value.trim())send();};
-  try{recog.start();}catch(e){$('micBtn').classList.remove('listening');$('micBtn').setAttribute('aria-pressed','false');listening=false;}
+  recog.onend=()=>{window.medvedAudio?.block('mic',false);$('micBtn').classList.remove('listening');$('micBtn').setAttribute('aria-pressed','false');listening=false;if(ta.value.trim())send();};
+  try{recog.start();}catch(e){window.medvedAudio?.block('mic',false);$('micBtn').classList.remove('listening');$('micBtn').setAttribute('aria-pressed','false');listening=false;}
 }
 
 /* ============ Картинки ============ */
@@ -1024,5 +1058,6 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch
   if(Object.values(chats).some(c=>c.history&&c.history.length))$('startBtn').textContent='Продолжить общение';
 })();
 </script>
+<script type="module" src="/audio.js"></script>
 </body>
 </html>
