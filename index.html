@@ -6,7 +6,7 @@
 <title>Medved AI 🐻</title>
 <meta name="description" content="Medved AI — дружелюбный ИИ-медведь: отвечает, ищет в интернете, понимает картинки и помогает с домашкой.">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#14202b" id="themeColor">
+<meta name="theme-color" content="#101f2d" id="themeColor">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <style>
@@ -183,15 +183,175 @@ textarea#input:focus-visible{outline:2px solid var(--accent);outline-offset:0;}
   header{padding:8px 10px;}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
+
+/* ---------- Новогодняя тема ---------- */
+/* Existing themes and existing UI primitives stay intact. */
+body[data-theme=winter]{
+  --bg:#101f2d;--surface:#1b3442;--text:#edf6f4;--muted:#b1c5cc;
+  --accent:#a9ddcd;--green:#f4d38f;--panel:#142b37;--line:#355464;--danger:#ffa9b6;
+  color-scheme:dark;
+}
+.theme-select{max-width:145px;cursor:pointer;min-height:30px}
+.landing-theme{position:absolute;right:24px;top:20px;z-index:4;min-width:135px}
+body[data-theme=light] .landing-theme{background:#e8f1ec;color:#243029}
+.winter-only,.winter-hat{display:none}
+.mascot{width:100%;height:100%;position:relative;isolation:isolate}
+#heroBear{width:100%;height:100%}
+body[data-theme=winter] .winter-only,body[data-theme=winter] .winter-hat{display:block}
+body[data-theme=winter] #landing{
+  background:
+    radial-gradient(ellipse at 50% 18%,rgba(58,111,124,.40),transparent 38%),
+    radial-gradient(ellipse at 8% 32%,rgba(28,79,68,.28),transparent 42%),
+    linear-gradient(165deg,#0a1624 0%,#122b39 48%,#10202c 100%);
+}
+body[data-theme=winter] #landing .page{max-width:960px;padding-top:76px}
+body[data-theme=winter] .hero{position:relative;isolation:isolate;padding:60px 24px 58px;margin-bottom:46px;overflow:hidden;border:1px solid #45627070;border-radius:30px;
+  background:radial-gradient(ellipse at 50% 33%,#31566366,transparent 52%),linear-gradient(180deg,#1c394a88,#102632d9);box-shadow:0 24px 80px #03091038;
+}
+body[data-theme=winter] .hero>*:not(.winter-scene){position:relative;z-index:2}
+body[data-theme=winter] .hero .bear-wrap{width:216px;height:220px;margin:10px auto 4px}
+body[data-theme=winter] .halo{background:radial-gradient(circle,#f8cd8870,#87c8c336 40%,transparent 70%);inset:-30px}
+body[data-theme=winter] .hero h1{font-size:clamp(42px,7vw,66px);letter-spacing:-2px;line-height:1.1;margin:16px 0 10px;background:linear-gradient(120deg,#fff7df 10%,#f4d38f 55%,#ffebbd);-webkit-background-clip:text;background-clip:text;color:transparent}
+body[data-theme=winter] .subtitle{color:#c8dce0;margin:0 auto 28px;max-width:460px;font-size:17px}
+body[data-theme=winter] #startBtn{background:linear-gradient(135deg,#ffe6a8,#eebd70);color:#252219;border:1px solid #fbe6bc;box-shadow:0 9px 24px #e5ab5640;font-size:17px;padding:15px 40px}
+body[data-theme=winter] #startBtn:hover{box-shadow:0 12px 30px #e5ab5650}
+.season-greeting{font-size:12px;font-weight:600;color:#f4d38f;letter-spacing:.10em;margin-bottom:6px}
+body[data-theme=winter] .page h2{color:#edf6f4;letter-spacing:-.45px}
+body[data-theme=winter] .card{border-radius:18px;background:linear-gradient(145deg,#203d49de,#162b37);border:1px solid #345462;box-shadow:0 6px 16px #06121b32}
+body[data-theme=winter] .card .icon{width:42px;height:42px;background:#294956;border:1px solid #426470;border-radius:12px;display:grid;place-items:center;font-size:23px;margin-bottom:13px}
+body[data-theme=winter] .card:hover{border-color:#f4d38f8c}
+body[data-theme=winter] .demo{background:#132b38c9;border-color:#355464}
+body[data-theme=winter] .foot p:first-child{color:#f4d38f}
+body[data-theme=winter] #sprout .sp{color:#e5f5ff;text-shadow:0 0 8px #c8eaff55;line-height:1;font-family:Arial,sans-serif}
+.winter-scene{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.winter-scene::before,.winter-scene::after{content:"";position:absolute;bottom:-55px;width:72%;height:115px;border-radius:50%;background:linear-gradient(180deg,#91bbca42,#638b9e0c)}
+.winter-scene::before{left:-10%;transform:rotate(6deg)}
+.winter-scene::after{right:-13%;transform:rotate(-7deg)}
+.winter-tree{position:absolute;bottom:19px;width:124px;height:194px;opacity:.92;filter:drop-shadow(0 6px 6px #071e2866);z-index:1}
+.winter-tree.left{left:18px;transform:rotate(-3deg)}
+.winter-tree.right{right:18px;transform:scale(.86) rotate(4deg);transform-origin:right bottom;opacity:.84}
+.winter-tree .trunk{position:absolute;bottom:0;left:45%;width:12%;height:19%;border-radius:3px;background:#856650}
+.winter-tree .tier{position:absolute;left:50%;transform:translateX(-50%);clip-path:polygon(50% 0,100% 100%,0 100%);background:linear-gradient(155deg,#c1dfe0 0 7%,#528e91 8% 17%,#245f5b 18% 75%,#174440)}
+.winter-tree .tier:nth-child(2){width:100%;height:52%;bottom:9%}
+.winter-tree .tier:nth-child(3){width:80%;height:48%;bottom:29%}
+.winter-tree .tier:nth-child(4){width:59%;height:40%;bottom:49%}
+.winter-tree .tree-star{position:absolute;top:0;left:50%;transform:translateX(-50%);font-size:22px;line-height:1;color:#f8d999;text-shadow:0 0 14px #f7d2859a}
+.winter-tree .ornament{position:absolute;width:7px;height:7px;border-radius:50%;background:#f5d693;box-shadow:0 0 8px #f5d693aa}
+.winter-tree .ornament:nth-of-type(1){left:46%;top:37%}
+.winter-tree .ornament:nth-of-type(2){left:30%;top:58%;background:#e78793;box-shadow:0 0 7px #e7879370}
+.winter-tree .ornament:nth-of-type(3){left:61%;top:62%}
+.winter-tree .ornament:nth-of-type(4){left:21%;top:78%;background:#e78793;box-shadow:0 0 7px #e7879370}
+.winter-tree .ornament:nth-of-type(5){left:72%;top:79%}
+.winter-gift{position:absolute;bottom:18px;left:124px;width:39px;height:31px;border:1px solid #edb8ab88;border-radius:4px;background:linear-gradient(90deg,#ad565f 0 39%,#ebd399 40% 59%,#ad565f 60%);z-index:2;transform:rotate(6deg)}
+.winter-gift::before{content:"";position:absolute;inset:0 0 auto;height:8px;background:linear-gradient(90deg,#ca7278 0 39%,#fae3a5 40% 59%,#ca7278 60%);border-radius:3px}
+.winter-gift::after{content:"";position:absolute;left:9px;top:-8px;width:18px;height:8px;border:3px solid #f5dda6;border-radius:50% 50% 0 0;transform:rotate(-9deg)}
+.winter-gift.right{left:auto;right:110px;width:31px;height:25px;background:linear-gradient(90deg,#488b82 0 39%,#ebd399 40% 59%,#488b82 60%);transform:rotate(-8deg)}
+/* Hat is a removable UI decoration over the original animated mascot. */
+.winter-hat{position:absolute;top:2%;left:33%;width:47%;height:30%;transform:rotate(12deg);z-index:2;pointer-events:none;filter:drop-shadow(0 3px 3px #230e1460)}
+.winter-hat::before{content:"";position:absolute;left:3%;top:0;width:86%;height:90%;border-radius:85% 25% 12% 12%/100% 60% 15% 15%;background:linear-gradient(135deg,#ee8990 0%,#c54c5b 55%,#8d303e 100%);transform:skew(-11deg)}
+.winter-hat::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:30%;border-radius:999px;background:linear-gradient(#fff9ec,#d9e6e5);box-shadow:inset 0 -2px 3px #82969d33}
+.winter-hat i{position:absolute;width:23%;aspect-ratio:1;right:0;top:-2%;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff,#e4ece6 65%,#bbd0d5);z-index:2}
+body[data-theme=winter] .bear .scarf-base{fill:#ae4f59}
+body[data-theme=winter] .bear .scarf-stripe{fill:#f1d496}
+body[data-theme=winter] .bear .scarf-knot{fill:#c96c70}
+body[data-theme=winter] .bear .scarf-knot-shine{fill:#f0d3b5}
+/* Tiny warm lights frame the chat, not the reading area. */
+.garland{display:none;height:5px;align-items:center;justify-content:space-around;gap:13px;position:absolute;bottom:-3px;left:22px;right:22px;z-index:2;pointer-events:none}
+body[data-theme=winter] .garland{display:flex}
+.garland span{height:5px;width:7px;flex:0 0 7px;border-radius:0 0 5px 5px;background:#f4d38f;box-shadow:0 0 7px #f4d38f8c}
+.garland span:nth-child(3n+2){background:#a9ddcd;box-shadow:0 0 7px #a9ddcd88}
+.garland span:nth-child(3n){background:#e88d9d;box-shadow:0 0 7px #e88d9d88}
+body[data-theme=winter] .main header{position:relative;padding:13px 15px 14px;background:linear-gradient(100deg,#1c3b45,#1b303f);border-bottom-color:#57716e}
+body[data-theme=winter] #sidebar{background:linear-gradient(180deg,#182f3c,#142633)}
+body[data-theme=winter] .side-head{color:#f4d38f}
+body[data-theme=winter] .side-btn{border:1px solid #39565e}
+body[data-theme=winter] #chat{
+  background-color:#101f2d;
+  background-image:radial-gradient(ellipse at 50% 0%,#24465454,transparent 65%),radial-gradient(circle,#b9e5e717 .8px,transparent 1.5px),radial-gradient(circle,#e6f8ff12 1px,transparent 1.7px);
+  background-size:auto,43px 43px,69px 69px;background-position:0 0,0 0,19px 12px;
+}
+body[data-theme=winter] .row.bot .bubble{background:#1c3441;border:1px solid #35515f}
+body[data-theme=winter] .row.user .bubble{background:#a9ddcd;color:#142c2c}
+body[data-theme=winter] .avatar{border-color:#51716d}
+body[data-theme=winter] .row.bot .avatar{box-shadow:0 0 0 2px #d6bc7b25}
+body[data-theme=winter] .welcome h2{color:#f4d38f}
+body[data-theme=winter] .w-bear{width:146px;height:149px;margin:9px auto 11px}
+body[data-theme=winter] .w-card{background:#1b3643dc;border-color:#3c5b67}
+body[data-theme=winter] .w-card:hover{border-color:#f4d38f}
+body[data-theme=winter] .input-area{background:#1a303e;border-color:#3a555f}
+body[data-theme=winter] .send-btn{background:linear-gradient(135deg,#ffe6a8,#e9bf76);color:#302519}
+body[data-theme=winter] .tool-btn{background:#132a36;border:1px solid #385560}
+body[data-theme=winter] .tool-btn.active{background:#a9ddcd;color:#10231a}
+body[data-theme=winter] .tool-btn.listening{background:var(--danger);color:#182231}
+body[data-theme=winter] textarea#input{background:#112632;border:1px solid #355464}
+body[data-theme=winter] textarea#input::placeholder{color:#a0b6bc}
+body[data-theme=winter] .disclaimer{background:#1a303e}
+@media(max-width:800px){
+  .landing-theme{right:16px;top:15px}
+  body[data-theme=winter] #landing .page{padding:62px 14px 40px}
+  body[data-theme=winter] .hero{padding:42px 14px 40px;border-radius:24px}
+  body[data-theme=winter] .hero .bear-wrap{width:182px;height:186px}
+  .winter-tree.left{left:6px;transform:scale(.65);transform-origin:left bottom}
+  .winter-tree.right{right:6px;transform:scale(.58)}
+  .winter-gift{left:67px;transform:scale(.72) rotate(6deg);transform-origin:left bottom}
+  .winter-gift.right{right:55px;transform:scale(.72) rotate(-8deg);transform-origin:right bottom}
+  body[data-theme=winter] .main header{padding:9px 10px 12px}
+  .theme-select{max-width:115px;font-size:12px}
+  .hgroup{max-width:100%}
+  .garland span:nth-child(2n){display:none}
+}
+@media(max-width:480px){
+  body[data-theme=winter] .hero{padding:32px 12px 35px}
+  body[data-theme=winter] .hero .bear-wrap{width:165px;height:168px}
+  body[data-theme=winter] .hero h1{font-size:42px;letter-spacing:-1.4px}
+  body[data-theme=winter] .subtitle{font-size:15px;max-width:250px}
+  body[data-theme=winter] #startBtn{padding:13px 23px;font-size:16px}
+  .winter-tree.left{left:-6px;transform:scale(.45);opacity:.52}
+  .winter-tree.right{right:-6px;transform:scale(.42);opacity:.52}
+  .winter-gift{display:none}
+  body[data-theme=winter] .w-bear{width:122px;height:125px}
+  body[data-theme=winter] .welcome h2{font-size:22px}
+  body[data-theme=winter] .w-grid{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+  #sprout{display:none}
+}
+
+
+/* Keep column widths readable on wide screens. Only the table can scroll. */
+#chat .table-wrap{min-width:0;max-width:100%;overflow-wrap:normal;word-break:normal}
+#chat .table-wrap :is(th,td){min-width:8em;vertical-align:top;overflow-wrap:break-word}
+.cell-label{display:none}
+@media(max-width:700px){
+  #chat{padding-inline:8px}
+  #chat .row.bot{max-width:100%;width:100%;align-self:stretch}
+  #chat .row.bot>.avatar{display:none}
+  #chat .row.bot>.col{width:100%;flex:1 1 auto;min-width:0}
+  #chat .row.bot .bubble{padding:12px;max-width:100%}
+  #chat .table-wrap{overflow:visible}
+  #chat .table-wrap :is(table,tbody,tr,td){display:block;width:100%;min-width:0;max-width:100%}
+  #chat .table-wrap table{font-size:1em}
+  #chat .table-wrap table:has(tbody tr) thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  #chat .table-wrap tbody tr+tr{border-top:1px solid var(--line);margin-top:1em;padding-top:1em}
+  #chat .table-wrap tbody td{border:0;padding:0;word-break:normal;overflow-wrap:anywhere;white-space:normal;line-height:1.52}
+  #chat .table-wrap tbody td+td{margin-top:.65em}
+  #chat .table-wrap .cell-label{display:block;color:var(--muted);font-size:.85em;line-height:1.4;font-weight:600;margin-bottom:.15em}
+  #chat .table-wrap tbody td:first-child{font-weight:600}
+  #chat .table-wrap tbody td:first-child:not(:only-child){font-size:1.04em}
+  #chat .table-wrap tbody td a{overflow-wrap:anywhere}
+}
 </style>
 </head>
-<body data-theme="dark">
+<body data-theme="winter">
 
-<div id="landing"><div id="sprout"></div><div class="page">
+<div id="landing"><div id="sprout" aria-hidden="true"></div><div class="page">
+  <select id="landingTheme" class="theme-select landing-theme" aria-label="Цветовая тема" onchange="selectTheme(this.value)"><option value="6">❄ Новый год</option><option value="0">🌙 Тёмная</option><option value="1">☀ Светлая</option><option value="2">🍯 Мёд</option><option value="3">🔮 Индиго</option><option value="4">🌲 Лес</option><option value="5">🌅 Закат</option></select>
   <section class="hero">
+    <div class="winter-scene winter-only" aria-hidden="true"><div class="winter-tree left"><div class="trunk"></div><div class="tier"></div><div class="tier"></div><div class="tier"></div><div class="tree-star">✦</div><i class="ornament"></i><i class="ornament"></i><i class="ornament"></i><i class="ornament"></i><i class="ornament"></i></div><div class="winter-tree right"><div class="trunk"></div><div class="tier"></div><div class="tier"></div><div class="tier"></div><div class="tree-star">✦</div><i class="ornament"></i><i class="ornament"></i><i class="ornament"></i><i class="ornament"></i><i class="ornament"></i></div><div class="winter-gift"></div><div class="winter-gift right"></div></div>
+    <div class="season-greeting winter-only">С наступающим Новым годом!</div>
     <div class="bear-wrap"><div class="halo"></div><div id="heroBear"></div></div>
     <h1>Medved AI</h1>
-    <p class="subtitle">Мудрый медведь из русского леса проснулся!<br>Умные ответы, память, зрение и голос.</p>
+    <p id="heroSubtitle" class="subtitle">Мудрый медведь из русского леса проснулся!<br>Умные ответы, память, зрение и голос.</p>
     <button id="startBtn" onclick="startChat()">Начать общение</button>
   </section>
   <section><h2>✨ Что умеет</h2><div class="grid">
@@ -229,8 +389,9 @@ textarea#input:focus-visible{outline:2px solid var(--accent);outline-offset:0;}
         <button id="modeThink" class="mode-btn" title="Думать дольше и объяснять решение" aria-label="Режим размышления">🧠<span class="lbl"> Думать</span></button>
         <button id="hwBtn" class="mode-btn" title="Помощь с домашкой: решает пошагово" aria-label="Режим домашки">📚<span class="lbl"> Домашка</span></button>
         <button id="searchBtn" class="mode-btn" title="Всегда искать в интернете (иначе Медвед решает сам)" aria-label="Всегда искать в интернете">🌐<span class="lbl"> Поиск</span></button>
-        <button class="mode-btn" onclick="cycleTheme()" title="Сменить тему" aria-label="Сменить тему">🌗</button>
+        <select id="chatTheme" class="theme-select" aria-label="Цветовая тема" onchange="selectTheme(this.value)"><option value="6">❄ Новый год</option><option value="0">🌙 Тёмная</option><option value="1">☀ Светлая</option><option value="2">🍯 Мёд</option><option value="3">🔮 Индиго</option><option value="4">🌲 Лес</option><option value="5">🌅 Закат</option></select>
       </div>
+      <div class="garland" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
     </header>
     <div id="chat" role="log" aria-live="polite"></div>
     <button id="toBottom" aria-label="Вниз" onclick="scrollDown(true)">↓</button>
@@ -251,7 +412,8 @@ textarea#input:focus-visible{outline:2px solid var(--accent);outline-offset:0;}
 <div id="toast" role="status"></div>
 
 <script>
-function bearSVG(id){return '<svg class="bear" viewBox="0 0 200 204" role="img" aria-label="Медвед"><defs><radialGradient id="'+id+'h" cx="42%" cy="30%" r="80%"><stop offset="0" stop-color="#bf875a"/><stop offset=".55" stop-color="#8f5c37"/><stop offset="1" stop-color="#6a4125"/></radialGradient><radialGradient id="'+id+'e" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#a06d45"/><stop offset="1" stop-color="#5e3a20"/></radialGradient><radialGradient id="'+id+'m" cx="45%" cy="35%" r="75%"><stop offset="0" stop-color="#fbebd0"/><stop offset="1" stop-color="#dcb88c"/></radialGradient><linearGradient id="'+id+'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a36"/><stop offset="1" stop-color="#5e3a20"/></linearGradient><pattern id="'+id+'s" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="18" height="18" fill="#a8e063"/><rect width="9" height="18" fill="#f2fde6"/></pattern><linearGradient id="'+id+'sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs><g class="bz-float"><ellipse cx="100" cy="186" rx="64" ry="34" fill="url(#'+id+'b)"/><g class="bz-ear-l"><circle cx="49" cy="55" r="25" fill="url(#'+id+'e)"/><circle cx="50" cy="57" r="13.5" fill="#e3b494"/><circle cx="48" cy="54" r="8" fill="#efc8ad" opacity=".7"/></g><g class="bz-ear-r"><circle cx="151" cy="55" r="25" fill="url(#'+id+'e)"/><circle cx="150" cy="57" r="13.5" fill="#e3b494"/><circle cx="152" cy="54" r="8" fill="#efc8ad" opacity=".7"/></g><ellipse cx="100" cy="98" rx="68" ry="59" fill="url(#'+id+'h)"/><ellipse cx="76" cy="58" rx="28" ry="13" fill="#fff" opacity=".13" transform="rotate(-22 76 58)"/><circle cx="57" cy="118" r="11" fill="#ff8f9c" opacity=".32"/><circle cx="143" cy="118" r="11" fill="#ff8f9c" opacity=".32"/><path d="M66 77 Q76 70 87 76" stroke="#4e2f19" stroke-width="3.6" stroke-linecap="round" fill="none"/><path d="M134 77 Q124 70 113 76" stroke="#4e2f19" stroke-width="3.6" stroke-linecap="round" fill="none"/><g class="bz-eye"><ellipse cx="74" cy="93" rx="7.6" ry="9.6" fill="#1d120a"/><circle cx="76.6" cy="89" r="2.9" fill="#fff"/><circle cx="71.6" cy="96.5" r="1.3" fill="#fff" opacity=".85"/></g><g class="bz-eye"><ellipse cx="126" cy="93" rx="7.6" ry="9.6" fill="#1d120a"/><circle cx="128.6" cy="89" r="2.9" fill="#fff"/><circle cx="123.6" cy="96.5" r="1.3" fill="#fff" opacity=".85"/></g><ellipse cx="100" cy="121" rx="31" ry="25" fill="url(#'+id+'m)"/><path d="M95 134 Q100 148 105 134 Z" fill="#ec6f84"/><path d="M100 124 V132 M87 131 Q93.5 139 100 132 Q106.5 139 113 131" stroke="#2c1c10" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M86 108 Q100 99 114 108 Q114 120 100 124.5 Q86 120 86 108 Z" fill="#2a190d"/><ellipse cx="94.5" cy="106.5" rx="5" ry="2.3" fill="#fff" opacity=".5" transform="rotate(-12 94.5 106.5)"/><path d="M44 146 Q100 178 156 146 L160 167 Q100 199 40 167 Z" fill="url(#'+id+'s)"/><path d="M44 146 Q100 178 156 146 L160 167 Q100 199 40 167 Z" fill="url(#'+id+'sh)"/><path d="M44 146 Q100 178 156 146" stroke="#7fb544" stroke-width="1.6" fill="none" opacity=".6"/><g class="bz-tail"><path d="M121 171 L142 171 L146 202 L127 199 Z" fill="url(#'+id+'s)" stroke="#7fb544" stroke-width="1.2"/></g><ellipse cx="124" cy="171" rx="10.5" ry="8.5" fill="#8fcf4d"/><ellipse cx="121.5" cy="168" rx="5" ry="2.8" fill="#fff" opacity=".35"/><path d="M114 172 Q124 180 134 172" stroke="#6aa335" stroke-width="1.4" fill="none" opacity=".7"/></g></svg>';}
+function bearSVG(id){return '<svg class="bear" viewBox="0 0 200 204" role="img" aria-label="Медвед"><defs><radialGradient id="'+id+'h" cx="42%" cy="30%" r="80%"><stop offset="0" stop-color="#bf875a"/><stop offset=".55" stop-color="#8f5c37"/><stop offset="1" stop-color="#6a4125"/></radialGradient><radialGradient id="'+id+'e" cx="40%" cy="35%" r="75%"><stop offset="0" stop-color="#a06d45"/><stop offset="1" stop-color="#5e3a20"/></radialGradient><radialGradient id="'+id+'m" cx="45%" cy="35%" r="75%"><stop offset="0" stop-color="#fbebd0"/><stop offset="1" stop-color="#dcb88c"/></radialGradient><linearGradient id="'+id+'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5a36"/><stop offset="1" stop-color="#5e3a20"/></linearGradient><pattern id="'+id+'s" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect class="scarf-base" width="18" height="18" fill="#a8e063"/><rect class="scarf-stripe" width="9" height="18" fill="#f2fde6"/></pattern><linearGradient id="'+id+'sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs><g class="bz-float"><ellipse cx="100" cy="186" rx="64" ry="34" fill="url(#'+id+'b)"/><g class="bz-ear-l"><circle cx="49" cy="55" r="25" fill="url(#'+id+'e)"/><circle cx="50" cy="57" r="13.5" fill="#e3b494"/><circle cx="48" cy="54" r="8" fill="#efc8ad" opacity=".7"/></g><g class="bz-ear-r"><circle cx="151" cy="55" r="25" fill="url(#'+id+'e)"/><circle cx="150" cy="57" r="13.5" fill="#e3b494"/><circle cx="152" cy="54" r="8" fill="#efc8ad" opacity=".7"/></g><ellipse cx="100" cy="98" rx="68" ry="59" fill="url(#'+id+'h)"/><ellipse cx="76" cy="58" rx="28" ry="13" fill="#fff" opacity=".13" transform="rotate(-22 76 58)"/><circle cx="57" cy="118" r="11" fill="#ff8f9c" opacity=".32"/><circle cx="143" cy="118" r="11" fill="#ff8f9c" opacity=".32"/><path d="M66 77 Q76 70 87 76" stroke="#4e2f19" stroke-width="3.6" stroke-linecap="round" fill="none"/><path d="M134 77 Q124 70 113 76" stroke="#4e2f19" stroke-width="3.6" stroke-linecap="round" fill="none"/><g class="bz-eye"><ellipse cx="74" cy="93" rx="7.6" ry="9.6" fill="#1d120a"/><circle cx="76.6" cy="89" r="2.9" fill="#fff"/><circle cx="71.6" cy="96.5" r="1.3" fill="#fff" opacity=".85"/></g><g class="bz-eye"><ellipse cx="126" cy="93" rx="7.6" ry="9.6" fill="#1d120a"/><circle cx="128.6" cy="89" r="2.9" fill="#fff"/><circle cx="123.6" cy="96.5" r="1.3" fill="#fff" opacity=".85"/></g><ellipse cx="100" cy="121" rx="31" ry="25" fill="url(#'+id+'m)"/><path d="M95 134 Q100 148 105 134 Z" fill="#ec6f84"/><path d="M100 124 V132 M87 131 Q93.5 139 100 132 Q106.5 139 113 131" stroke="#2c1c10" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M86 108 Q100 99 114 108 Q114 120 100 124.5 Q86 120 86 108 Z" fill="#2a190d"/><ellipse cx="94.5" cy="106.5" rx="5" ry="2.3" fill="#fff" opacity=".5" transform="rotate(-12 94.5 106.5)"/><path d="M44 146 Q100 178 156 146 L160 167 Q100 199 40 167 Z" fill="url(#'+id+'s)"/><path d="M44 146 Q100 178 156 146 L160 167 Q100 199 40 167 Z" fill="url(#'+id+'sh)"/><path d="M44 146 Q100 178 156 146" stroke="#7fb544" stroke-width="1.6" fill="none" opacity=".6"/><g class="bz-tail"><path d="M121 171 L142 171 L146 202 L127 199 Z" fill="url(#'+id+'s)" stroke="#7fb544" stroke-width="1.2"/></g><ellipse class="scarf-knot" cx="124" cy="171" rx="10.5" ry="8.5" fill="#8fcf4d"/><ellipse class="scarf-knot-shine" cx="121.5" cy="168" rx="5" ry="2.8" fill="#fff" opacity=".35"/><path d="M114 172 Q124 180 134 172" stroke="#6aa335" stroke-width="1.4" fill="none" opacity=".7"/></g></svg>';}
+function mascotHTML(id){return '<div class="mascot">'+bearSVG(id)+'<span class="winter-hat" aria-hidden="true"><i></i></span></div>';}
 /* ============ Утилиты и хранилище ============ */
 const $=id=>document.getElementById(id);
 const chat=$('chat'),ta=$('input');
@@ -271,8 +433,15 @@ let ttsVoice=null,ttsRate=1.35;
 let userName=store.get('medvedUserName',null),waitingForName=false;
 let chats=store.json('medvedChats',{});
 let currentChat=store.get('medvedCurrent',null);
-const themes=[['dark','🌙 Тёмная'],['light','☀️ Светлая'],['honey','🍯 Мёд'],['indigo','🔮 Индиго'],['forest','🌲 Лес'],['sunset','🌅 Закат']];
-let themeIdx=parseInt(store.get('medvedTheme','0'))||0;if(!themes[themeIdx])themeIdx=0;
+const themes=[['dark','🌙 Тёмная'],['light','☀️ Светлая'],['honey','🍯 Мёд'],['indigo','🔮 Индиго'],['forest','🌲 Лес'],['sunset','🌅 Закат'],['winter','❄ Новый год']];
+const savedTheme=store.get('medvedTheme',null);
+let themeIdx=savedTheme!==null&&savedTheme.trim()!==''?Number(savedTheme):6;
+if(!Number.isInteger(themeIdx)||!themes[themeIdx])themeIdx=6;
+// One-time visual upgrade: default dark users see New Year; preserve other explicit selections.
+if(store.get('medvedWinterIntro',null)!=='1'){
+  if(savedTheme===null||themeIdx===0)themeIdx=6;
+  store.set('medvedTheme',themeIdx);store.set('medvedWinterIntro','1');
+}
 let pendingImage=null,lastImage=null,lastImageIdx=-1,lastImageChat=null,stick=true,quotaWarned=false,summarizing=false;
 const MARK='🖼️ (картинка)';
 
@@ -284,11 +453,39 @@ function saveChats(){
 }
 
 /* ============ Тема ============ */
+function isWinter(){return themes[themeIdx][0]==='winter';}
+function refreshParticles(){
+  const box=$('sprout');if(!box)return;
+  box.replaceChildren();
+  if($('landing').style.display==='none'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const winter=isWinter(),symbols=winter?['❄','✧','·','❅']:['🍃','🌱','🍀'];
+  const count=winter?24:16;
+  // Deterministic spacing with different timings; no JS animation loop.
+  for(let i=0;i<count;i++){
+    const l=document.createElement('span');l.className='sp';
+    l.textContent=symbols[i%symbols.length];l.style.left=((i*37+7)%100)+'vw';
+    l.style.fontSize=(winter?7+(i%5)*4:14+(i%5)*4)+'px';
+    l.style.animationDuration=(winter?13+(i%7)*2:7+(i%5)*2)+'s';
+    l.style.animationDelay=(-i*1.7)+'s';
+    l.style.opacity=String(winter ? .25+(i%5)*.11 : .85);
+    box.appendChild(l);
+  }
+}
 function applyTheme(){
   document.body.dataset.theme=themes[themeIdx][0];
+  document.documentElement.style.colorScheme=themes[themeIdx][0]==='light'?'light':'dark';
+  $('landingTheme').value=String(themeIdx);$('chatTheme').value=String(themeIdx);
+  $('heroSubtitle').innerHTML=isWinter()?'Умные ответы, тёплые разговоры и немного новогоднего волшебства.':'Мудрый медведь из русского леса проснулся!<br>Умные ответы, память, зрение и голос.';
+  refreshParticles();
   requestAnimationFrame(()=>{const bg=getComputedStyle(document.body).getPropertyValue('--bg').trim();if(bg)$('themeColor').content=bg;});
 }
-function cycleTheme(){themeIdx=(themeIdx+1)%themes.length;applyTheme();store.set('medvedTheme',themeIdx);toast(themes[themeIdx][1]);}
+function selectTheme(value){
+  const idx=Number(value);if(!Number.isInteger(idx)||!themes[idx])return;
+  themeIdx=idx;applyTheme();store.set('medvedTheme',themeIdx);toast(themes[themeIdx][1]);
+  // Only an empty-chat welcome is rebuilt; messages, drafts and generation stay intact.
+  if($('welcome')&&!busy){removeWelcome();showWelcome();}
+}
+function cycleTheme(){selectTheme((themeIdx+1)%themes.length);}
 applyTheme();
 
 /* ============ Markdown (свой, безопасный: сначала экранируем HTML) ============ */
@@ -349,7 +546,16 @@ function md(src){
     if(ln.includes('|')&&i+1<lines.length&&TABLE_SEP.test(lines[i+1])){
       const head=splitRow(ln);i+=2;const rows=[];
       while(i<lines.length&&lines[i].includes('|')&&lines[i].trim()){rows.push(splitRow(lines[i]));i++;}
-      out+='<div class="table-wrap"><table><thead><tr>'+head.map(c=>'<th>'+inline(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+inline(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';continue;
+      const titles=head.map((h,i)=>esc(h.replace(/\*\*|~~|`/g,'').trim()||('Столбец '+(i+1))));
+      const headings=head.map(h=>'<th scope="col">'+inline(h)+'</th>').join('');
+      const entries=rows.map(row=>{
+        const cells=row.map((value,i)=>{
+          const label=titles[i]||('Столбец '+(i+1));
+          return '<td><span class="cell-label" aria-hidden="true">'+label+'</span>'+inline(value)+'</td>';
+        });
+        return '<tr>'+cells.join('')+'</tr>';
+      });
+      out+='<div class="table-wrap"><table><thead><tr>'+headings+'</tr></thead><tbody>'+entries.join('')+'</tbody></table></div>';continue;
     }
     if(/^\s*>/.test(ln)){const q=[];while(i<lines.length&&/^\s*>/.test(lines[i])){q.push(lines[i].replace(/^\s*>\s?/,''));i++;}out+='<blockquote>'+q.map(inline).join('<br>')+'</blockquote>';continue;}
     if(LIST_RE.test(ln)){const r=parseList(lines,i);out+=r[0];i=r[1];continue;}
@@ -441,13 +647,14 @@ function showError(row,msg){
 }
 
 /* ============ Экран приветствия и имя ============ */
+const WINTER_EXAMPLES=[['🎁','Идеи подарков','Помоги придумать необычные новогодние подарки'],['🎄','Праздничный вечер','Помоги составить план уютного новогоднего вечера'],['✨','Поздравление','Напиши тёплое новогоднее поздравление'],['🧮','Помощь с учёбой','Помоги решить задачу: 2x + 6 = 14 по шагам']];
 const EXAMPLES=[['🔍','Что нового сегодня?','Какие главные новости сегодня?'],['💡','Объясни просто','Объясни квантовую физику простыми словами'],['📖','Сказка','Придумай сказку про медведя и мёд'],['🧮','Задача','Помоги решить: 2x + 6 = 14. Объясни по шагам']];
 function showWelcome(){
   const needName=!userName&&!store.get('medvedNameSkipped',null);waitingForName=needName;
   const w=document.createElement('div');w.className='welcome';w.id='welcome';
-  w.innerHTML='<div class="w-bear">'+bearSVG('w')+'</div><h2>Привет! Я Медвед</h2><p>'+(needName?'Как тебя зовут? Напиши имя — или просто задай вопрос.':'Спроси что угодно: отвечу, найду, объясню, помогу с домашкой.')+'</p><div class="w-grid"></div>';
+  w.innerHTML='<div class="w-bear">'+mascotHTML('w')+'</div><h2>'+(isWinter()?'С наступающим! Я Медвед':'Привет! Я Медвед')+'</h2><p>'+(needName?'Как тебя зовут? Напиши имя — или просто задай вопрос.':'Спроси что угодно: отвечу, найду, объясню, помогу с домашкой.')+'</p><div class="w-grid"></div>';
   const g=w.querySelector('.w-grid');
-  EXAMPLES.forEach(([ic,t,q])=>{const b=document.createElement('button');b.className='w-card';b.innerHTML='<b>'+ic+' '+esc(t)+'</b><span>'+esc(q)+'</span>';b.onclick=()=>{ta.value=q;send({skipName:true});};g.appendChild(b);});
+  (isWinter()?WINTER_EXAMPLES:EXAMPLES).forEach(([ic,t,q])=>{const b=document.createElement('button');b.className='w-card';b.innerHTML='<b>'+ic+' '+esc(t)+'</b><span>'+esc(q)+'</span>';b.onclick=()=>{ta.value=q;send({skipName:true});};g.appendChild(b);});
   chat.appendChild(w);
 }
 function removeWelcome(){const w=$('welcome');if(w)w.remove();}
@@ -501,7 +708,7 @@ function openDrawer(){$('sidebar').classList.add('open');$('overlay').classList.
 function closeDrawer(){$('sidebar').classList.remove('open');$('overlay').classList.remove('show');}
 
 function startChat(){
-  $('landing').style.display='none';$('chatScreen').style.display='flex';
+  $('landing').style.display='none';refreshParticles();$('chatScreen').style.display='flex';
   if(!currentChat||!chats[currentChat]){
     const k=Object.values(chats).sort((a,b)=>b.created-a.created);
     if(k[0]){currentChat=k[0].id;renderCurrent();renderChatList();}else newChat();
@@ -697,9 +904,8 @@ async function maybeSummarize(c){
 /* ============ Старт ============ */
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 (function(){
-  $('heroBear').innerHTML=bearSVG('hb');
-  const box=$('sprout');if(!box)return;const em=['🍃','🌱','🍀'];
-  for(let i=0;i<16;i++){const l=document.createElement('span');l.className='sp';l.textContent=em[i%3];l.style.left=Math.random()*100+'vw';l.style.fontSize=(14+Math.random()*16)+'px';l.style.animationDuration=(7+Math.random()*9)+'s';l.style.animationDelay=(Math.random()*8)+'s';box.appendChild(l);}
+  $('heroBear').innerHTML=mascotHTML('hb');
+  refreshParticles();
   if(Object.values(chats).some(c=>c.history&&c.history.length))$('startBtn').textContent='Продолжить общение';
 })();
 </script>
