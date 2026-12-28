@@ -340,6 +340,72 @@ body[data-theme=winter] .disclaimer{background:#1a303e}
   #chat .table-wrap tbody td:first-child:not(:only-child){font-size:1.04em}
   #chat .table-wrap tbody td a{overflow-wrap:anywhere}
 }
+
+/* 2.2 — Motion. Small composited effects, never animate the dimensions of text. */
+:root{--motion-ease:cubic-bezier(.2,.75,.25,1)}
+#chat .row{animation:none}
+#chat .row.entering{animation:messageEnter .25s var(--motion-ease) both}
+@keyframes messageEnter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+#chat .bubble.response-started{animation:answerEnter .18s ease-out both}
+@keyframes answerEnter{from{opacity:.65}to{opacity:1}}
+#chat .row.is-streaming .bubble::after{content:"";position:absolute;bottom:4px;right:10px;width:5px;height:5px;border-radius:50%;background:var(--accent);pointer-events:none;animation:streamLight 1.35s ease-in-out infinite}
+@keyframes streamLight{0%,100%{opacity:.36;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+.wait{min-width:0;align-items:center;flex-wrap:wrap}
+.wait-mascot{width:31px;height:31px;flex:0 0 31px;object-fit:contain;border-radius:10px;animation:thinkingBear 2.5s ease-in-out infinite}
+@keyframes thinkingBear{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-3px) rotate(4deg)}}
+.wait .dots{flex-shrink:0}
+.wait .wl{overflow-wrap:anywhere}
+#chat .acts.new-actions,#chat .sources-box.new-sources{animation:answerEnter .2s ease-out both}
+#chatScreen{animation:screenEnter .25s ease-out both}
+@keyframes screenEnter{from{opacity:.5}to{opacity:1}}
+#chatScreen header,#sidebar,.bubble,.side-btn,.chat-item,.hgroup,.input-area,.tool-btn,.send-btn,#stopBtn,.mode-btn,.w-card,.voice-bar,.disclaimer,#attach{
+  transition:background-color .2s ease,color .2s ease,border-color .2s ease;
+}
+button.mode-btn,button.tool-btn,button.side-btn,button.send-btn,#stopBtn,#startBtn,.w-card,.act,#toBottom,.chat-item button{
+  transition:transform .14s var(--motion-ease),background-color .2s,color .2s,border-color .2s;
+  -webkit-tap-highlight-color:transparent;
+}
+button.mode-btn:active,button.tool-btn:active,button.side-btn:active,button.send-btn:active,#stopBtn:active,#startBtn:active,.w-card:active,.act:active,#toBottom:active,.chat-item button:active{transform:scale(.96)}
+#sendBtn,#stopBtn{animation:controlEnter .18s var(--motion-ease) both}
+@keyframes controlEnter{from{opacity:.55;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+#attach.show,.voice-bar.show,#toBottom.show{animation:screenEnter .2s ease-out both}
+#micBtn{position:relative}
+#micBtn.listening{animation:none}
+#micBtn.listening::after{content:"";position:absolute;inset:2px;border:2px solid currentColor;border-radius:inherit;pointer-events:none;animation:micWave 1.4s ease-out infinite}
+@keyframes micWave{0%{opacity:.85;transform:scale(.86)}100%{opacity:0;transform:scale(1.14)}}
+.mascot .bear{transform-origin:50% 85%;transition:transform .25s var(--motion-ease)}
+.mascot:hover .bear{transform:rotate(-3deg) scale(1.035)}
+.mascot:hover .winter-hat{transform:rotate(8deg) translateY(-2px)}
+.winter-hat{transition:transform .25s var(--motion-ease)}
+.bear .bz-eye{animation-duration:5.4s}
+body[data-theme=winter] #sprout .sp{animation-name:snowDrift;animation-timing-function:linear}
+@keyframes snowDrift{from{transform:translate3d(0,-15px,0) rotate(0)}to{transform:translate3d(var(--drift,24px),calc(100dvh + 70px),0) rotate(140deg)}}
+body[data-theme=winter] .garland span{animation:garlandGlow 3.4s ease-in-out infinite}
+body[data-theme=winter] .garland span:nth-child(3n+2){animation-delay:-1.1s}
+body[data-theme=winter] .garland span:nth-child(3n){animation-delay:-2.2s}
+@keyframes garlandGlow{0%,100%{opacity:.7}50%{opacity:1}}
+body[data-theme=winter] .winter-tree .ornament{transform-origin:50% -3px;animation:ornamentSway 4s ease-in-out infinite}
+body[data-theme=winter] .winter-tree .ornament:nth-of-type(even){animation-delay:-1.4s}
+@keyframes ornamentSway{0%,100%{transform:rotate(-7deg) translateX(-1px)}50%{transform:rotate(7deg) translateX(1px)}}
+@media(hover:none){.mascot:hover .bear{transform:none}.mascot:hover .winter-hat{transform:rotate(12deg)}}
+@media(max-width:800px){
+  #sidebar{transition:transform .24s var(--motion-ease),visibility 0s linear .24s;visibility:hidden}
+  #sidebar.open{visibility:visible;transition:transform .24s var(--motion-ease),visibility 0s}
+  #overlay{display:block;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility 0s linear .22s}
+  #overlay.show{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .22s ease,visibility 0s}
+}
+body[data-motion=off] *,body[data-motion=off] *::before,body[data-motion=off] *::after{animation:none!important;transition:none!important}
+body[data-motion=off] #sprout{display:none}
+body[data-motion=off] .mascot:hover .bear{transform:none}
+body[data-motion=off] .mascot:hover .winter-hat{transform:rotate(12deg)}
+body[data-motion=off] button:active{transform:none!important}
+body[data-motion=paused] *,body[data-motion=paused] *::before,body[data-motion=paused] *::after{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  #sprout{display:none}
+  .mascot:hover .bear,button:active{transform:none!important}
+}
+
 </style>
 </head>
 <body data-theme="winter">
@@ -377,6 +443,7 @@ body[data-theme=winter] .disclaimer{background:#1a303e}
     <div class="side-head"><span>🐻 Чаты</span><button id="closeSide" onclick="closeDrawer()" aria-label="Закрыть меню">✕</button></div>
     <button class="side-btn" onclick="newChat()">＋ Новый диалог</button>
     <div id="chatList"></div>
+    <button id="motionToggle" class="side-btn" type="button" aria-pressed="true" onclick="toggleMotion()">✨ Анимации: вкл.</button>
     <button class="side-btn" onclick="downloadChat()">⬇ Скачать .txt</button>
     <button class="side-btn" onclick="resetAll()">🗑 Сбросить всё</button>
   </aside>
@@ -400,7 +467,7 @@ body[data-theme=winter] .disclaimer{background:#1a303e}
     <div class="input-area">
       <button class="tool-btn" title="Прикрепить картинку" aria-label="Прикрепить картинку" onclick="document.getElementById('fileInput').click()">🖼️</button>
       <input type="file" id="fileInput" accept="image/*" style="display:none">
-      <button id="micBtn" class="tool-btn" title="Говорить" aria-label="Голосовой ввод" onclick="toggleMic()">🎙️</button>
+      <button id="micBtn" aria-pressed="false" class="tool-btn" title="Говорить" aria-label="Голосовой ввод" onclick="toggleMic()">🎙️</button>
       <button id="ttsBtn" class="tool-btn" title="Озвучивать ответы" aria-label="Озвучка ответов" onclick="toggleTTS()">🔊</button>
       <textarea id="input" rows="1" placeholder="Напиши или скажи..." aria-label="Сообщение" autofocus></textarea>
       <button id="sendBtn" class="send-btn" onclick="send()" aria-label="Отправить">➤</button>
@@ -442,6 +509,7 @@ if(store.get('medvedWinterIntro',null)!=='1'){
   if(savedTheme===null||themeIdx===0)themeIdx=6;
   store.set('medvedTheme',themeIdx);store.set('medvedWinterIntro','1');
 }
+let restoringHistory=false,chatFade=null;
 let pendingImage=null,lastImage=null,lastImageIdx=-1,lastImageChat=null,stick=true,quotaWarned=false,summarizing=false;
 const MARK='🖼️ (картинка)';
 
@@ -457,14 +525,15 @@ function isWinter(){return themes[themeIdx][0]==='winter';}
 function refreshParticles(){
   const box=$('sprout');if(!box)return;
   box.replaceChildren();
-  if($('landing').style.display==='none'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  if($('landing').style.display==='none'||document.hidden||store.get('medvedMotion','on')==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const winter=isWinter(),symbols=winter?['❄','✧','·','❅']:['🍃','🌱','🍀'];
-  const count=winter?24:16;
+  const count=winter?(matchMedia('(max-width: 800px)').matches?16:24):16;
   // Deterministic spacing with different timings; no JS animation loop.
   for(let i=0;i<count;i++){
     const l=document.createElement('span');l.className='sp';
     l.textContent=symbols[i%symbols.length];l.style.left=((i*37+7)%100)+'vw';
     l.style.fontSize=(winter?7+(i%5)*4:14+(i%5)*4)+'px';
+    if(l.style.setProperty)l.style.setProperty('--drift',((i%2?1:-1)*(14+(i%6)*8))+'px');
     l.style.animationDuration=(winter?13+(i%7)*2:7+(i%5)*2)+'s';
     l.style.animationDelay=(-i*1.7)+'s';
     l.style.opacity=String(winter ? .25+(i%5)*.11 : .85);
@@ -487,6 +556,40 @@ function selectTheme(value){
 }
 function cycleTheme(){selectTheme((themeIdx+1)%themes.length);}
 applyTheme();
+
+/* ============ Анимации ============ */
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function motionEnabled(){return store.get('medvedMotion','on')!=='off'&&!reducedMotion.matches;}
+function syncMotion(){
+  const enabled=motionEnabled();
+  document.body.dataset.motion=enabled?(document.hidden?'paused':'on'):'off';
+  const b=$('motionToggle');
+  if(b){b.textContent=reducedMotion.matches?'✨ Анимации: системное ограничение':enabled?'✨ Анимации: вкл.':'✨ Анимации: выкл.';b.setAttribute('aria-pressed',String(enabled));b.disabled=reducedMotion.matches;}
+  if(!enabled||document.hidden)chatFade?.cancel();
+  if(!enabled){
+    chat.querySelectorAll('.entering,.response-started,.new-actions,.new-sources').forEach(el=>el.classList.remove('entering','response-started','new-actions','new-sources'));
+  }
+  refreshParticles();
+}
+function toggleMotion(){
+  if(reducedMotion.matches)return;
+  store.set('medvedMotion',motionEnabled()?'off':'on');syncMotion();
+}
+function animateChatSwitch(){
+  if(chatFade){chatFade.cancel();chatFade=null;}
+  if(motionEnabled()&&!document.hidden&&typeof chat.animate==='function'){
+    chatFade=chat.animate([{opacity:.78},{opacity:1}],{duration:170,easing:'ease-out'});
+  }
+}
+if(reducedMotion.addEventListener)reducedMotion.addEventListener('change',syncMotion);
+else if(reducedMotion.addListener)reducedMotion.addListener(syncMotion);
+document.addEventListener('visibilitychange',syncMotion);
+chat.addEventListener('animationend',e=>{
+  const cls={messageEnter:'entering',answerEnter:null}[e.animationName];
+  if(cls)e.target.classList.remove(cls);
+  else if(e.animationName==='answerEnter')e.target.classList.remove('response-started','new-actions','new-sources');
+});
+syncMotion();
 
 /* ============ Markdown (свой, безопасный: сначала экранируем HTML) ============ */
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
@@ -578,11 +681,11 @@ function fallbackCopy(t){const x=document.createElement('textarea');x.value=t;x.
 
 /* ============ Прокрутка ============ */
 chat.addEventListener('scroll',()=>{stick=chat.scrollHeight-chat.scrollTop-chat.clientHeight<80;$('toBottom').classList.toggle('show',!stick);});
-function scrollDown(force){if(force)stick=true;if(stick)chat.scrollTop=chat.scrollHeight;}
+function scrollDown(force){if(restoringHistory)return;if(force)stick=true;if(stick)chat.scrollTop=chat.scrollHeight;}
 
 /* ============ Сообщения ============ */
 function mkRow(role){
-  const row=document.createElement('div');row.className='row '+role;
+  const row=document.createElement('div');row.className='row '+role+(restoringHistory||!motionEnabled()?'':' entering');
   const av=document.createElement('div');av.className='avatar';if(role==='bot')av.innerHTML='<img src="/icon.svg" alt="">';else av.textContent=userName?userName[0].toUpperCase():'🙂';
   const col=document.createElement('div');col.className='col';
   const bub=document.createElement('div');bub.className='bubble'+(role==='user'?' plain':'');
@@ -597,13 +700,21 @@ function addUser(text,imgUrl){
 function addBot(text){const row=mkRow('bot');row._bub.innerHTML=md(text);chat.appendChild(row);addActs(row,text);scrollDown();return row;}
 function addPending(){
   const row=mkRow('bot');
-  row._bub.innerHTML='<span class="wait"><span class="dots"><i></i><i></i><i></i></span><span class="wl">Медвед думает…</span></span>';
+  row.classList.add('is-waiting');
+  row._bub.innerHTML='<span class="wait"><img class="wait-mascot" src="/icon.svg" alt=""><span class="dots"><i></i><i></i><i></i></span><span class="wl">Медвед думает…</span></span>';
   chat.appendChild(row);scrollDown(true);return row;
 }
 function setWait(row,txt){const w=row._bub.querySelector('.wl');if(w)w.textContent=txt;}
+function renderResponse(row,text,streaming){
+  const first=!row._responseStarted;
+  row._bub.innerHTML=md(text);
+  row.classList.remove('is-waiting');
+  row.classList.toggle('is-streaming',streaming);
+  if(first){row._responseStarted=true;if(motionEnabled())row._bub.classList.add('response-started');}
+}
 function addActs(row,text){
   if(row._acts)row._acts.remove();
-  const a=document.createElement('div');a.className='acts';
+  const a=document.createElement('div');a.className='acts'+(restoringHistory||!motionEnabled()?'':' new-actions');
   const cp=document.createElement('button');cp.className='act';cp.textContent='⧉ копировать';
   cp.onclick=()=>copyText(text).then(()=>{cp.textContent='✓';setTimeout(()=>cp.textContent='⧉ копировать',1200);});
   a.appendChild(cp);row._col.appendChild(a);row._acts=a;
@@ -624,7 +735,7 @@ function ensureThinking(row){
 }
 function addSources(row,list){
   const arr=(Array.isArray(list)?list:[]).filter(s=>s&&/^https?:\/\//i.test(s.url||''));if(!arr.length)return;
-  const d=document.createElement('div');d.className='sources-box';
+  const d=document.createElement('div');d.className='sources-box'+(restoringHistory||!motionEnabled()?'':' new-sources');
   const l=document.createElement('div');l.textContent='🌐 Источники:';d.appendChild(l);
   arr.forEach((s,i)=>{const a=document.createElement('a');a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='['+(i+1)+'] '+s.title;d.appendChild(a);});
   row._col.insertBefore(d,row._acts||null);
@@ -642,6 +753,7 @@ function addSources(row,list){
   }
 }
 function showError(row,msg){
+  row.classList.remove('is-waiting','is-streaming');
   row._bub.classList.add('err');row._bub.textContent=msg+' ';
   const b=document.createElement('button');b.className='act';b.textContent='↻ повторить';b.onclick=()=>regenerate();row._bub.appendChild(b);
 }
@@ -679,8 +791,11 @@ function renderCurrent(){
   clearImage();chat.innerHTML='';stick=true;$('toBottom').classList.remove('show');waitingForName=false;
   const c=cur();if(!c)return;
   if(!c.history.length){showWelcome();return;}
-  c.history.forEach(m=>{if(m.role==='user')addUser((m.img?'🖼️ ':'')+m.content);else {const row=addBot(m.content);if(m.sources)addSources(row,m.sources);}});
-  refreshRegen();scrollDown(true);
+  restoringHistory=true;
+  try{
+    c.history.forEach(m=>{if(m.role==='user')addUser((m.img?'🖼️ ':'')+m.content);else {const row=addBot(m.content);if(m.sources)addSources(row,m.sources);}});
+  }finally{restoringHistory=false;}
+  refreshRegen();scrollDown(true);animateChatSwitch();
 }
 function renameChat(id,ev){ev.stopPropagation();const t=prompt('Новое название:',chats[id].title);if(t&&t.trim()){chats[id].title=t.trim().slice(0,60);chats[id].titled=true;saveChats();renderChatList();}}
 function deleteChat(id,ev){
@@ -753,11 +868,11 @@ function toggleMic(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){toast('Голосовой ввод не поддерживается в этом браузере 😢');return;}
   if(listening){recog.stop();return;}
-  recog=new SR();recog.lang='ru-RU';$('micBtn').classList.add('listening');listening=true;
+  recog=new SR();recog.lang='ru-RU';$('micBtn').classList.add('listening');$('micBtn').setAttribute('aria-pressed','true');listening=true;
   recog.onresult=e=>{ta.value=e.results[0][0].transcript;autosize();};
   recog.onerror=()=>{toast('Не расслышал 🙉');};
-  recog.onend=()=>{$('micBtn').classList.remove('listening');listening=false;if(ta.value.trim())send();};
-  try{recog.start();}catch(e){$('micBtn').classList.remove('listening');listening=false;}
+  recog.onend=()=>{$('micBtn').classList.remove('listening');$('micBtn').setAttribute('aria-pressed','false');listening=false;if(ta.value.trim())send();};
+  try{recog.start();}catch(e){$('micBtn').classList.remove('listening');$('micBtn').setAttribute('aria-pressed','false');listening=false;}
 }
 
 /* ============ Картинки ============ */
@@ -841,7 +956,7 @@ async function regenerate(){
 async function ask(text,img){
   const c=cur();busy=true;setBusyUI(true);refreshRegen();
   const row=addPending();let full='',thinking='',sources=null,truncated=false,raf=0;
-  const render=()=>{raf=0;row._bub.innerHTML=md(full);scrollDown();};
+  const render=()=>{raf=0;renderResponse(row,full,true);scrollDown();};
   controller=new AbortController();
   let timedOut=false;const timeout=setTimeout(()=>{timedOut=true;controller?.abort();},34000);
   const payload={message:text,history:c.history.slice(0,-1).slice(-8).map(m=>({role:m.role,content:m.content})),memory:c.summary||'',userName:userName||'',think:thinkMode,hw:hwMode,search:searchMode,persona,image:img?{mime:img.mime,data:img.data}:null};
@@ -856,7 +971,7 @@ async function ask(text,img){
       if(j.status)setWait(row,({prepare:'🐻 Готовлю ответ…',search:'🔍 Ищу и читаю источники…',vision:'👀 Рассматриваю картинку…',generate:'💭 Готовлю ответ…',retry:'⏳ Переключаю модель…',search_empty:'Источники не найдены, готовлю ответ…'})[j.status]||'Медвед думает…');
       if(j.sources)sources=j.sources;
       if(j.thinking){thinking+=j.thinking;const tc=ensureThinking(row);tc.textContent=thinking;tc.scrollTop=tc.scrollHeight;scrollDown();}
-      if(j.chunk!=null){full+=j.chunk;if(!raf)raf=setTimeout(render,65);}
+      if(typeof j.chunk==='string'&&j.chunk){full+=j.chunk;if(!raf)raf=setTimeout(render,65);}
       if(j.truncated)truncated=true;
     };
     while(true){const {done,value}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();lines.forEach(onLine);}
@@ -880,7 +995,7 @@ function finish(row,c,full,sources,truncated,raf,note){
   if(raf)clearTimeout(raf);
   let shown=full;
   if(note)shown+='\n\n*'+note+'*';else if(truncated)shown+='\n\n*…ответ прерван. Напиши «продолжай» или повтори запрос.*';
-  row._bub.innerHTML=md(shown);
+  renderResponse(row,shown,false);
   if(row._thinkBox)row._thinkBox.open=false;
   addActs(row,full);if(sources)addSources(row,sources);
   c.history.push({role:'assistant',content:shown,...(Array.isArray(sources)?{sources:sources.slice(0,6)}:{})});

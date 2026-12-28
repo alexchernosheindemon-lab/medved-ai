@@ -1,4 +1,4 @@
-const CACHE = 'medved-v10';
+const CACHE = 'medved-v11';
 const SHELL = ['/', '/index.html', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
