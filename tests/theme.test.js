@@ -25,8 +25,8 @@ test('winter is default, both theme selectors match and snow is bounded',()=>{
   assert.equal(items.landingTheme.value,'6');assert.equal(items.chatTheme.value,'6');
   assert.equal(items.sprout.children.length,24);assert.equal(values.get('medvedTheme'),'6');
 });
-test('legacy dark updates once; custom and subsequent selections preserved',()=>{
-  assert.equal(setup({medvedTheme:'0'}).ctx.document.body.dataset.theme,'winter');
+test('preserve saved themes including dark',()=>{
+  assert.equal(setup({medvedTheme:'0'}).ctx.document.body.dataset.theme,'dark');
   assert.equal(setup({medvedTheme:'3'}).ctx.document.body.dataset.theme,'indigo');
   assert.equal(setup({medvedTheme:'0',medvedWinterIntro:'1'}).ctx.document.body.dataset.theme,'dark');
 });
