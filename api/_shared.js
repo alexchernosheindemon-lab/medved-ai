@@ -105,7 +105,7 @@ export async function groqJson(model, messages, opt = {}, timeoutMs = 15000, par
 
 const PRIVATE = /запомн|помнишь|напомни|вспомни|что я |я (?:тебе |у тебя )?(?:просил|писал|говорил|спрашивал|сказал)|меня зовут|мо[еёийяюх]\s|наш(?:ем|ей|его|у|а|и|их)?\s+(?:диалог|чат|переписк|разговор)|предыдущ\S*\s+(?:вопрос|сообщен|ответ)|парол|секрет|токен|код подтверждения|api[_ -]?key|remember|what did i|my (?:name|last|previous)|our (?:chat|conversation)|password|\S+@\S+|(?:\d[ ()+-]*){10,}|https?:\/\/\S*[?#]|\x60\x60\x60/iu;
 const FRESH=/новост|погод|курс\s+(доллар|евро|валют|бит|рубл)|актуальн|текущ|цен[аыу]|сколько стоит|результат матч|расписани|афиш|кто победил|кто выиграл|когда выйдет|релиз|последняя версия|сегодня|сейчас|вчера|завтра|latest|current|weather|news|today/i;
-const explicit=/документаци[яию] (?:python|git|rust|node\.js)|найди|поищи|загугли|в интернете|официальн\S* сайт|official (?:web)?site|search (?:online|the web)/i;
+const explicit=/^(?:кто так(?:ой|ая|ие)|что такое)\s+|документаци[яию] (?:python|git|rust|node\.js)|найди|поищи|загугли|в интернете|официальн\S* сайт|official (?:web)?site|search (?:online|the web)/i;
 export function isPrivate(q){return PRIVATE.test(q);}
 export async function planSearch(q,mode,history=[],signal){
   const t=q.trim();
@@ -119,6 +119,7 @@ export function makeQueries(q,history=[]){
   if(isPrivate(q))return [];
   const clean=q.replace(/^(?:пожалуйста[, ]*|(?:найди|поищи|загугли)(?: в интернете)?[: ,]*)+/i,'')
     .replace(/[.!?]\s*(?:дай|укажи|приведи|если поиск|ответь|добавь|приложи|покажи)\s[\s\S]*$/i,'')
+    .replace(/[,;]\s*(?:ответь|расскажи|напиши)\s+(?:коротко|кратко|подробно)[.!?]*$/i,'')
     .replace(/[?!.]+$/,'').replace(/\s+/g,' ').trim();
   if(!clean)return [];
   // Only a whitelisted weather topic can be carried across turns.
@@ -155,6 +156,35 @@ export function relevant(q,items){
   }).filter(x=>x.hits>=Math.min(keys.length,Math.max(1,Math.ceil(keys.length*.6))))
     .sort((a,b)=>b.score-a.score).map(x=>x.item);
 }
+export function referenceTopic(q){
+  if(isPrivate(q)||FRESH.test(q))return '';
+  return q.match(/^(?:кто так(?:ой|ая|ие)|что такое)\s+(.{2,115})$/i)?.[1]?.trim()||'';
+}
+
+const wikiHeaders={'User-Agent':'MedvedAI/3.1.1 (https://medved-ai.vercel.app/)'};
+async function summary(topic,signal){
+  const slug=encodeURIComponent(topic.replace(/\s+/g,'_'));
+  const r=await fetch('https://ru.wikipedia.org/api/rest_v1/page/summary/'+slug,{headers:wikiHeaders,signal});
+  if(!r.ok){diagnostic('wiki-summary',r.status);return [];}
+  const d=await r.json();
+  if(!d.title||!d.extract||d.type==='disambiguation')return [];
+  return [{title:d.title,url:'https://ru.wikipedia.org/wiki/'+encodeURIComponent(d.title.replace(/ /g,'_')),snippet:d.extract.slice(0,880)}];
+}
+
+// No single provider may consume the whole budget before the next starts.
+async function referenceSearch(topic,parent){
+  const stop=new AbortController();
+  const signal=budget(7200,parent?AbortSignal.any([parent,stop.signal]):stop.signal);
+  const tasks=[searchWiki,summary,(q,s)=>feed(q,false,s),searchWeb];
+  try{
+    return await Promise.any(tasks.map(async fn=>{
+      const sources=relevant(topic,await fn(topic,signal));
+      if(!sources.length)throw Error('empty');
+      return sources;
+    }));
+  }catch{return [];}
+  finally{stop.abort();}
+}
 export async function lookup(q,signal){
   if(isPrivate(q)||signal?.aborted)return [];
   const topic=q.replace(/^кто так(?:ой|ая|ие)\s+|^что такое\s+/i,'');
@@ -165,10 +195,8 @@ export async function lookup(q,signal){
     const matches=terms.length?relevant(terms.join(' '),items):items;
     if(matches.length)return matches;
   }
-  if(topic!==q&&!FRESH.test(q)){
-    const articles=relevant(topic,await searchWiki(topic,budget(5400,signal)));
-    if(articles.length)return articles;
-  }
+  const reference=referenceTopic(q);
+  if(reference)return referenceSearch(reference,signal);
   let results=relevant(q,await searchWeb(q,signal));
   if(!results.length&&!signal?.aborted){
     const terms=q.toLowerCase().split(/\s+/).filter(x=>x.length>2&&!ignored.has(x)).join(' ');
@@ -223,7 +251,7 @@ export async function searchWeb(q, signal) {
 export async function searchWiki(q, signal) {
   try {
     const r = await fetch('https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch=' + encodeURIComponent(q) + '&format=json&utf8=1&srlimit=2', {
-      signal: budget(5100, signal),
+      headers:wikiHeaders,signal: budget(5100, signal),
     });
     if(!r.ok){diagnostic('wikipedia',r.status);return [];}
     const d = await r.json();
@@ -244,6 +272,7 @@ export async function describeImage(img, question, signal) {
     'Подробно опиши по-русски, что изображено. Если на картинке есть текст, формулы или учебная задача — перепиши их полностью и дословно.' +
     (question ? ` Пользователь спрашивает: "${question.slice(0, 300)}". Обрати внимание на то, что важно для этого вопроса.` : '');
 
+  const countHint=/сколько|посчита|сосчита|число фигур|количество/i.test(question||'')?' Для подсчёта перечисли видимые объекты по одному с указанием положения. Не дублируй их, не достраивай узор. Если не уверен, прямо укажи это.':'';
   const gKey = process.env.GEMINI_API_KEY;
   if (gKey) {
     try {
@@ -251,7 +280,7 @@ export async function describeImage(img, question, signal) {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gKey },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: img.mime, data: img.data } }] }] }),
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt+countHint }, { inline_data: { mime_type: img.mime, data: img.data } }] }] }),
         signal: budget(5000, signal),
       });
       if(!r.ok)throw Object.assign(new Error(),{status:r.status});
@@ -270,8 +299,8 @@ export async function describeImage(img, question, signal) {
     if(signal?.aborted)break;
     try{
       const d=await groqJson(model,[{role:'user',content:[
-        {type:'text',text:prompt},{type:'image_url',image_url:{url:'data:'+img.mime+';base64,'+img.data}}
-      ]}],{temperature:0.2,max_completion_tokens:1600},9000,signal);
+        {type:'text',text:prompt+countHint},{type:'image_url',image_url:{url:'data:'+img.mime+';base64,'+img.data}}
+      ]}],{temperature:0,max_completion_tokens:1600},9000,signal);
       const text=d.choices?.[0]?.message?.content;
       if(typeof text==='string'&&text.trim())return text.trim();
       diagnostic('groq-vision');

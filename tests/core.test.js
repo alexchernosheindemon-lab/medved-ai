@@ -149,3 +149,29 @@ test('weather request streams a dated result and source without a model call',as
   assert.match(r.chunks.join(''),/2 °C/);
   assert.ok(r.writableEnded);
 });
+test('article summary works when keyword index is down',async t=>{
+  t.mock.method(globalThis,'fetch',async url=>{
+    if(url.includes('/page/summary/'))return Response.json({title:'Гагарин, Юрий',extract:'Космонавт'});
+    throw Error('offline');
+  });
+  const [q]=await planSearch('Найди в интернете, кто такой Юрий Гагарин. Ответь коротко.','auto');
+  const results=await lookup(q,new AbortController().signal);
+  assert.equal(results[0].title,'Гагарин, Юрий');
+});
+test('general knowledge is labelled on outage, current facts are not invented',async t=>{
+  const old=process.env;
+  process.env={...old,GROQ_API_KEY:'test'};t.after(()=>{process.env=old});
+  let calls=0;
+  t.mock.method(globalThis,'fetch',async url=>{
+    if(!url.includes('api.groq.com'))throw Error('offline');
+    calls++;
+    return sse({choices:[{delta:{content:'Космонавт'},finish_reason:'stop'}]},'[DONE]');
+  });
+  const r=new Res();await handler(req({message:'Кто такой Юрий Гагарин?'}),r);
+  assert.match(r.chunks.join(''),/Не удалось проверить источники/);
+  assert.match(r.chunks.join(''),/Космонавт/);
+  assert.doesNotMatch(r.chunks.join(''),/"sources"/);
+  const now=new Res();await handler(req({message:'Какие новости сегодня?'}),now);
+  assert.match(now.chunks.join(''),/Не удалось получить подходящие источники/);
+  assert.equal(calls,1);
+});
