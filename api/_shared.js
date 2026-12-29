@@ -1,3 +1,4 @@
+import {diagnostic,feed} from './_feeds.js';
 import { budget } from './_security.js';
 
 export const MODEL = 'openai/gpt-oss-120b';
@@ -96,7 +97,7 @@ export function groqFetch(model, messages, opt = {}, signal) {
 export async function groqJson(model, messages, opt = {}, timeoutMs = 15000, parent) {
   const r = await groqFetch(model, messages, opt, budget(timeoutMs, parent));
   const d = await r.json().catch(() => ({}));
-  if (!r.ok || d.error) throw new Error((d.error && d.error.message) || 'groq error ' + r.status);
+  if (!r.ok || d.error) throw Object.assign(new Error('groq request failed'),{status:r.status});
   return d;
 }
 
@@ -104,7 +105,7 @@ export async function groqJson(model, messages, opt = {}, timeoutMs = 15000, par
 
 const PRIVATE = /запомн|помнишь|напомни|вспомни|что я |я (?:тебе |у тебя )?(?:просил|писал|говорил|спрашивал|сказал)|меня зовут|мо[еёийяюх]\s|наш(?:ем|ей|его|у|а|и|их)?\s+(?:диалог|чат|переписк|разговор)|предыдущ\S*\s+(?:вопрос|сообщен|ответ)|парол|секрет|токен|код подтверждения|api[_ -]?key|remember|what did i|my (?:name|last|previous)|our (?:chat|conversation)|password|\S+@\S+|(?:\d[ ()+-]*){10,}|https?:\/\/\S*[?#]|\x60\x60\x60/iu;
 const FRESH=/новост|погод|курс\s+(доллар|евро|валют|бит|рубл)|актуальн|текущ|цен[аыу]|сколько стоит|результат матч|расписани|афиш|кто победил|кто выиграл|когда выйдет|релиз|последняя версия|сегодня|сейчас|вчера|завтра|latest|current|weather|news|today/i;
-const explicit=/найди|поищи|загугли|в интернете|официальн\S* сайт|official (?:web)?site|search (?:online|the web)/i;
+const explicit=/документаци[яию] (?:python|git|rust|node\.js)|найди|поищи|загугли|в интернете|официальн\S* сайт|official (?:web)?site|search (?:online|the web)/i;
 export function isPrivate(q){return PRIVATE.test(q);}
 export async function planSearch(q,mode,history=[],signal){
   const t=q.trim();
@@ -131,10 +132,15 @@ export function makeQueries(q,history=[]){
 }
 const official=new Map([['python',['Python','https://www.python.org/']],['node.js',['Node.js','https://nodejs.org/']],['rust',['Rust','https://rust-lang.org/']],['git',['Git','https://git-scm.com/']]]);
 export function officialSite(q){
+  const docs=q.match(/^(?:официальн\S* сайт )?(?:документаци[ияю]|документация по) (python|node\.js|git|rust)(?: и дай ссылку)?$/i);
+  if(docs){
+    const urls={'python':'https://docs.python.org/3/','node.js':'https://nodejs.org/api/','git':'https://git-scm.com/doc','rust':'https://doc.rust-lang.org/'};
+    return [docs[1]+' · документация',urls[docs[1].toLowerCase()]];
+  }
   const name=q.match(/^(?:официальный сайт(?: языка(?: программирования)?)?|official (?:web)?site(?: of)?)\s+([\w.]+)$/i)?.[1];
   return official.get(name?.toLowerCase());
 }
-const ignored=new Set('какая какие какой как где когда сколько что кто это про для сегодня сейчас последние свежие официальный сайт найти дай источник ссылку интернете the and what official website'.split(' '));
+const ignored=new Set('кто такой такая такие расскажи какая какие какой как где когда сколько что кто это про для сегодня сейчас последние свежие официальный сайт найти дай источник ссылку интернете the and what official website'.split(' '));
 function keywords(s){
   return [...new Set((s.toLowerCase().match(/[\p{L}\d]+/gu)||[]).filter(x=>x.length>=3&&!ignored.has(x)).map(x=>x.replace(/^(новост|погод|москв|цен)[а-яё]*$/,'$1').replace(/^news$/,'новост').replace(/^weather$/,'погод')))];
 }
@@ -150,13 +156,29 @@ export function relevant(q,items){
     .sort((a,b)=>b.score-a.score).map(x=>x.item);
 }
 export async function lookup(q,signal){
-  let results=relevant(q,await searchWeb(q,signal));
-  if(!results.length&&!signal.aborted){
-    const terms=q.toLowerCase().split(/\s+/).filter(x=>x.length>2&&!ignored.has(x)).join(' ');
-    if(terms&&terms!==q.toLowerCase())results=relevant(q,await searchWeb(terms,signal));
+  if(isPrivate(q)||signal?.aborted)return [];
+  const topic=q.replace(/^кто так(?:ой|ая|ие)\s+|^что такое\s+/i,'');
+  const news=/новост|\bnews\b/i.test(q)&&!/вчера|завтра|\d{4}/.test(q);
+  if(news){
+    const items=await feed(q.replace(/сегодня|последние/gi,'').trim(),true,budget(5700,signal));
+    const terms=keywords(q).filter(k=>!['новост','последние','свежие','главные'].includes(k));
+    const matches=terms.length?relevant(terms.join(' '),items):items;
+    if(matches.length)return matches;
   }
-  if(!results.length&&!signal.aborted&&!FRESH.test(q)&&!(/официальн|official/i.test(q)))
-    results=relevant(q,await searchWiki(q,signal));
+  if(topic!==q&&!FRESH.test(q)){
+    const articles=relevant(topic,await searchWiki(topic,budget(5400,signal)));
+    if(articles.length)return articles;
+  }
+  let results=relevant(q,await searchWeb(q,signal));
+  if(!results.length&&!signal?.aborted){
+    const terms=q.toLowerCase().split(/\s+/).filter(x=>x.length>2&&!ignored.has(x)).join(' ');
+    if(terms&&terms!==q.toLowerCase())results=relevant(q,await searchWeb(terms,budget(1350,signal)));
+  }
+  if(!results.length&&!signal?.aborted){
+    const [web,wiki]=await Promise.all([feed(topic,false,signal),
+      topic===q&&!FRESH.test(q)&&!/официальн|official/i.test(q)?searchWiki(topic,signal):[]]);
+    results=relevant(topic,[...web,...wiki]);
+  }
   return results;
 }
 /* ---------- Поиск ---------- */
@@ -176,10 +198,10 @@ export function realUrl(href) {
 export async function searchWeb(q, signal) {
   try {
     const r = await fetch('https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q), {
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; MedvedAI/2.3)' },
-      signal: budget(3300, signal),
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; MedvedAI/3.1)' },
+      signal: budget(2600, signal),
     });
-    if (!r.ok) return [];
+    if (!r.ok) {diagnostic('duckduckgo',r.status);return [];}
     const h = await r.text();
     const a = [...h.matchAll(/<a[^>]*class=["'][^"']*\bresult__a\b[^"']*["'][^>]*>[\s\S]*?<\/a>/g)];
     const out = [];
@@ -201,22 +223,15 @@ export async function searchWeb(q, signal) {
 export async function searchWiki(q, signal) {
   try {
     const r = await fetch('https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch=' + encodeURIComponent(q) + '&format=json&utf8=1&srlimit=2', {
-      signal: budget(3300, signal),
+      signal: budget(5100, signal),
     });
+    if(!r.ok){diagnostic('wikipedia',r.status);return [];}
     const d = await r.json();
     const items = (d.query && d.query.search) || [];
-    const got = await Promise.all(
-      items.slice(0, 2).map(async (x) => {
-        try {
-          const s = await fetch('https://ru.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(x.title), { signal: budget(3300, signal) });
-          const sd = await s.json();
-          return sd.extract ? { title: x.title, url: 'https://ru.wikipedia.org/wiki/' + encodeURIComponent(x.title.replace(/ /g, '_')), snippet: sd.extract } : null;
-        } catch (e) {
-          return null;
-        }
-      })
-    );
-    return got.filter(Boolean);
+    return items.slice(0,2).filter(x=>x.title&&x.snippet).map(x=>({
+      title:x.title,url:'https://ru.wikipedia.org/wiki/'+encodeURIComponent(x.title.replace(/ /g,'_')),
+      snippet:dec(stripTags(x.snippet)).slice(0,850)
+    }));
   } catch (e) {
     return [];
   }
@@ -237,25 +252,33 @@ export async function describeImage(img, question, signal) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gKey },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: img.mime, data: img.data } }] }] }),
-        signal: budget(9000, signal),
+        signal: budget(5000, signal),
       });
+      if(!r.ok)throw Object.assign(new Error(),{status:r.status});
       const d = await r.json();
       const t = d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts && d.candidates[0].content.parts.map((p) => p.text || '').join('');
       if (t) return t;
     } catch (e) {
-      /* пробуем Groq */
+      diagnostic('gemini-vision',e.status);
     }
   }
-  if (signal?.aborted) return null;
-  try {
-    const d = await groqJson(
-      process.env.VISION_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct',
-      [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: `data:${img.mime};base64,${img.data}` } }] }],
-      { temperature: 0.2, max_completion_tokens: 1200 },
-      9000, signal
-    );
-    return (d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) || null;
-  } catch (e) {
-    return null;
+  const current='qwen/qwen3.8-27b';
+  const configured=process.env.VISION_MODEL?.trim();
+  const models=configured&&!['meta-llama/llama-4-scout-17b-16e-instruct','qwen/qwen3.6-27b'].includes(configured)
+    ? [...new Set([configured,current])] : [current];
+  for(const model of models){
+    if(signal?.aborted)break;
+    try{
+      const d=await groqJson(model,[{role:'user',content:[
+        {type:'text',text:prompt},{type:'image_url',image_url:{url:'data:'+img.mime+';base64,'+img.data}}
+      ]}],{temperature:0.2,max_completion_tokens:1600},9000,signal);
+      const text=d.choices?.[0]?.message?.content;
+      if(typeof text==='string'&&text.trim())return text.trim();
+      diagnostic('groq-vision');
+    }catch(e){
+      diagnostic('groq-vision',e.status);
+      if([401,429].includes(e.status))break;
+    }
   }
+  return null;
 }

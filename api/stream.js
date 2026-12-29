@@ -1,3 +1,4 @@
+import {weather,diagnostic} from './_feeds.js';
 import { MODEL, FAST, FALLBACK, sanitizeInput, buildSystemPrompt, groqFetch, planSearch, lookup, officialSite, describeImage } from './_shared.js';
 import { reject, budget } from './_security.js';
 import { readPage } from './_pages.js';
@@ -70,7 +71,11 @@ export default async function handler(req,res) {
       const queries=await planSearch(inp.message,inp.search,inp.history,deadline);
       if(queries.length&&!deadline.aborted){
         send({status:'search'});
-        const searchSignal=budget(6500,deadline);
+        const searchSignal=budget(8500,deadline);
+        const forecast=queries.length===1&&await weather(queries[0],budget(5800,searchSignal));
+        if(forecast){
+          send({sources:[forecast.source]});send({chunk:forecast.text});return end();
+        }
         const site=queries.length===1&&officialSite(queries[0]);
         if(site){
           const [name,url]=site;
@@ -116,7 +121,7 @@ export default async function handler(req,res) {
           const retryTimer=setTimeout(()=>connection.abort(),4500);
           try {r=await groqFetch(order[i],messages,plain,signal);} finally {clearTimeout(retryTimer);}
         }
-        if(!r.ok||!r.body){await r.body?.cancel();throw new Error('upstream unavailable');}
+        if(!r.ok||!r.body){await r.body?.cancel();throw Object.assign(new Error('upstream unavailable'),{status:r.status});}
         await readSSE(r,j=>{
           if(j.error)throw new Error('upstream error');
           const c=j.choices?.[0];if(!c)return;
@@ -127,6 +132,7 @@ export default async function handler(req,res) {
         if(finish==='length'||!finish)send({truncated:true});
         completed=true;break;
       } catch(e) {
+        if(!client.signal.aborted)diagnostic('groq-chat',e.status);
         if(emitted){send({truncated:true});completed=true;break;}
         if(deadline.aborted)break;
         if(i+1<order.length)send({status:'retry'});

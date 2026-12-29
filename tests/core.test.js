@@ -121,3 +121,31 @@ test('empty first result triggers a shorter query with a relevant result',async(
  global.fetch=async()=>new Response(++n===1?'':"<a class='result__a' href='https://example.org/'>Новости космоса</a>");
  try{const items=await lookup('Какие новости космоса сегодня?',new AbortController().signal);assert.equal(items.length,1);assert.equal(n,2);}finally{global.fetch=old;}
 });
+test('image goes through vision and streaming response with no base64 in chat prompt',async t=>{
+  const old=process.env;
+  process.env={...old,GROQ_API_KEY:'test',GEMINI_API_KEY:'',VISION_MODEL:''};
+  t.after(()=>{process.env=old});
+  const calls=[];
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    const body=JSON.parse(options.body);calls.push(body);
+    if(!body.stream)return Response.json({choices:[{message:{content:'красный круг'}}]});
+    return sse({choices:[{delta:{content:'Вижу круг'},finish_reason:'stop'}]},'[DONE]');
+  });
+  const r=new Res();
+  await handler(req({message:'Что на фото?',image:{mime:'image/png',data:'iVBORw0KGgo='}}),r);
+  assert.equal(calls.length,2);
+  assert.match(calls[1].messages.at(-1).content,/красный круг/);
+  assert.doesNotMatch(JSON.stringify(calls[1]),/iVBORw0KGgo/);
+  assert.match(r.chunks.join(''),/Вижу круг/);
+});
+test('weather request streams a dated result and source without a model call',async t=>{
+  const old=process.env;process.env={...old,GROQ_API_KEY:'test'};t.after(()=>{process.env=old});
+  const f=t.mock.method(globalThis,'fetch',async()=>Response.json({utc_offset_seconds:0,current:{
+    time:new Date().toISOString().slice(0,16),temperature_2m:2,wind_speed_10m:1
+  }}));
+  const r=new Res();await handler(req({message:'Какая сейчас погода в Москве?'}),r);
+  assert.equal(f.mock.callCount(),1);
+  assert.match(r.chunks.join(''),/Open-Meteo/);
+  assert.match(r.chunks.join(''),/2 °C/);
+  assert.ok(r.writableEnded);
+});

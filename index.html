@@ -163,7 +163,7 @@ textarea#input:focus-visible{outline:2px solid var(--accent);outline-offset:0;}
 #toast.show{opacity:1;transform:translateX(-50%);}
 @keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
 
-@media(max-width:800px){
+@media(max-width:1090px){
   #sidebar{position:fixed;top:0;bottom:0;left:0;z-index:60;width:min(300px,86vw);transform:translateX(-100%);transition:transform .25s;}
   #sidebar.open{transform:none;box-shadow:8px 0 30px rgba(0,0,0,.4);}
   #overlay.show{display:block;}
@@ -388,7 +388,7 @@ body[data-theme=winter] .winter-tree .ornament{transform-origin:50% -3px;animati
 body[data-theme=winter] .winter-tree .ornament:nth-of-type(even){animation-delay:-1.4s}
 @keyframes ornamentSway{0%,100%{transform:rotate(-7deg) translateX(-1px)}50%{transform:rotate(7deg) translateX(1px)}}
 @media(hover:none){.mascot:hover .bear{transform:none}.mascot:hover .winter-hat{transform:rotate(12deg)}}
-@media(max-width:800px){
+@media(max-width:1090px){
   #sidebar{transition:transform .24s var(--motion-ease),visibility 0s linear .24s;visibility:hidden}
   #sidebar.open{visibility:visible;transition:transform .24s var(--motion-ease),visibility 0s}
   #overlay{display:block;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility 0s linear .22s}
@@ -501,6 +501,17 @@ body #landing .page{padding:68px 12px 30px}
 }
 @media(max-width:360px){#chatScreen .brand{font-size:14px;gap:4px}}
 @media(max-width:700px){#toast{bottom:calc(152px + env(safe-area-inset-bottom))}}
+@media(min-width:701px) and (max-width:1190px){
+  #chatScreen header{padding:8px 10px;gap:4px;flex-wrap:nowrap}
+  #chatScreen .lbl{display:none}
+  #chatScreen .hgroup{flex-wrap:nowrap;min-width:0}
+  #chatScreen .brand{white-space:nowrap}
+  #chatScreen #persona{min-width:0;max-width:135px}
+  #chatScreen .mode-btn{padding:8px}
+}
+.formula{display:inline-block;max-width:100%;overflow-x:auto;vertical-align:middle;padding:.18em .05em}
+.formula.block{display:block;text-align:center;padding:.6em 0}
+.formula math{font-size:1.17em}
 </style>
 </head>
 <body data-theme="winter">
@@ -583,6 +594,7 @@ body #landing .page{padding:68px 12px 30px}
 </div>
 <div id="toast" role="status"></div>
 
+<script src="/vendor/katex.min.js"></script>
 <script>
 function bearSVG(id){return `<svg xmlns="http://www.w3.org/2000/svg" class="bear" viewBox="0 0 240 256" role="img" aria-label="Белый медвежонок в шарфе">
 <defs><linearGradient id="${id}fur" x2=".32" y2="1"><stop stop-color="#fffefa"/><stop offset=".69" stop-color="#fff1d8"/><stop offset="1" stop-color="#e0b792"/></linearGradient></defs>
@@ -715,8 +727,18 @@ syncMotion();
 
 /* ============ Markdown (свой, безопасный: сначала экранируем HTML) ============ */
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function mathHTML(token,block){
+  const size=token.startsWith('$')&&!block?1:2;
+  const latex=token.slice(size,-size).trim();
+  if(!latex||latex.length>1000||typeof katex==='undefined')return esc(token);
+  try{
+    const html=katex.renderToString(latex,{output:'mathml',displayMode:block,trust:false,
+      strict:'error',throwOnError:true,maxExpand:200,maxSize:10});
+    return '<span class="formula'+(block?' block':'')+'">'+html+'</span>';
+  }catch{return esc(token);}
+}
 function inline(s){
-  const tokens=String(s).split(/(`[^`\n]+`|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/g);
+  const tokens=String(s).split(/(`[^`\n]+`|\\\(.+?\\\)|\\\[.+?\\\]|\$\$[^$\n]+\$\$|\$[^\s$][^$\n]*?\$|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\))/g);
   function format(t){
     return esc(t).replace(/\*\*(?=\S)([^*\n]*?\S)\*\*/g,'<b>$1</b>')
       .replace(/(^|[^*\w])\*(?=\S)([^*\n]*?\S)\*(?![*\w])/g,'$1<i>$2</i>')
@@ -724,6 +746,7 @@ function inline(s){
   }
   return tokens.map((t,i)=>{
     if(i%2===0)return format(t);
+    if(t.startsWith('\\')||t.startsWith('$'))return mathHTML(t,t.startsWith('\\[')||t.startsWith('$$'));
     if(t.startsWith('`'))return '<code>'+esc(t.slice(1,-1))+'</code>';
     const m=t.match(/^\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)$/);
     if(!m)return format(t);
@@ -758,13 +781,21 @@ function parseList(lines,i){
 }
 function splitRow(l){return l.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim());}
 function isBlockStart(l,next){
-  return FENCE_RE.test(l)||/^(#{1,4})\s+/.test(l)||LIST_RE.test(l)||/^\s*>/.test(l)||/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)||(l.includes('|')&&next!==undefined&&TABLE_SEP.test(next));
+  return /^(?:\\\[|\$\$)\s*$/.test(l.trim())||FENCE_RE.test(l)||/^(#{1,4})\s+/.test(l)||LIST_RE.test(l)||/^\s*>/.test(l)||/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)||(l.includes('|')&&next!==undefined&&TABLE_SEP.test(next));
 }
 function md(src){
   const lines=String(src).replace(/\r/g,'').split('\n');let out='',i=0,m;
   while(i<lines.length){
     const ln=lines[i];
     if((m=ln.match(FENCE_RE))){const buf=[];i++;while(i<lines.length&&!/^\s*```\s*$/.test(lines[i])){buf.push(lines[i]);i++;}i++;out+=codeBlock(buf.join('\n'),m[1]);continue;}
+    if(ln.trim()==='\\['||ln.trim()==='$$'){
+      const close=ln.trim()==='$$'?'$$':'\\]';
+      let j=i+1;
+      while(j<lines.length&&j-i<40&&lines[j].trim()!==close&&!FENCE_RE.test(lines[j]))j++;
+      if(lines[j]?.trim()===close){
+        out+=mathHTML(ln.trim()+lines.slice(i+1,j).join('\n')+close,true);i=j+1;continue;
+      }
+    }
     if(!ln.trim()){i++;continue;}
     if((m=ln.match(/^(#{1,4})\s+(.+)$/))){const n=Math.min(m[1].length+1,5);out+='<h'+n+'>'+inline(m[2].replace(/\s*#+\s*$/,''))+'</h'+n+'>';i++;continue;}
     if(/^\s*([-*_])(\s*\1){2,}\s*$/.test(ln)){out+='<hr>';i++;continue;}
