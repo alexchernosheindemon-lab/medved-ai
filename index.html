@@ -480,7 +480,7 @@ body[data-motion=paused] *,body[data-motion=paused] *::before,body[data-motion=p
         <button id="modeFast" class="mode-btn active" title="Быстрые ответы" aria-label="Быстрый режим">⚡<span class="lbl"> Быстро</span></button>
         <button id="modeThink" class="mode-btn" title="Думать дольше и объяснять решение" aria-label="Режим размышления">🧠<span class="lbl"> Думать</span></button>
         <button id="hwBtn" class="mode-btn" title="Помощь с домашкой: решает пошагово" aria-label="Режим домашки">📚<span class="lbl"> Домашка</span></button>
-        <button id="searchBtn" class="mode-btn" title="Всегда искать в интернете (иначе Медвед решает сам)" aria-label="Всегда искать в интернете">🌐<span class="lbl"> Поиск</span></button>
+        <button id="searchBtn" class="mode-btn" title="Искать в интернете, кроме личных вопросов и переписки" aria-label="Искать в интернете">🌐<span class="lbl"> Поиск</span></button>
         <select id="chatTheme" class="theme-select" aria-label="Цветовая тема" onchange="selectTheme(this.value)"><option value="6">❄ Новый год</option><option value="0">🌙 Тёмная</option><option value="1">☀ Светлая</option><option value="2">🍯 Мёд</option><option value="3">🔮 Индиго</option><option value="4">🌲 Лес</option><option value="5">🌅 Закат</option></select>
       </div>
       <div class="garland" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
@@ -872,7 +872,7 @@ function syncModeUI(){
 $('modeFast').onclick=()=>{thinkMode=false;saveSettings();syncModeUI();};
 $('modeThink').onclick=()=>{thinkMode=true;saveSettings();syncModeUI();toast('🧠 Медвед будет думать дольше');};
 $('hwBtn').onclick=()=>{hwMode=!hwMode;saveSettings();syncModeUI();toast(hwMode?'📚 Режим домашки включён':'📚 Режим домашки выключен');};
-$('searchBtn').onclick=()=>{searchMode=!searchMode;saveSettings();syncModeUI();toast(searchMode?'🌐 Всегда ищу в интернете':'🌐 Ищу, когда нужно');};
+$('searchBtn').onclick=()=>{searchMode=!searchMode;saveSettings();syncModeUI();toast(searchMode?'🌐 Поиск включён, кроме личных вопросов':'🌐 Ищу, когда нужно');};
 $('persona').onchange=function(){persona=this.value;saveSettings();};
 syncModeUI();
 

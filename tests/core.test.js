@@ -77,7 +77,7 @@ test('mocked search uses multiple queries, sources and page text fallback',async
   const old=global.fetch, prior=process.env.GROQ_API_KEY;process.env.GROQ_API_KEY='test';
   let searches=0;
   global.fetch=async(url,opt)=>{
-    if(url.includes('duckduckgo')){searches++;return new Response('<a class="result__a" href="http://example.org/news">News</a><a class="result__snippet">Text</a>');}
+    if(url.includes('duckduckgo')){searches++;return new Response('<a class="result__a" href="http://example.org/news">Новости и погода в Москве</a><a class="result__snippet">Text</a>');}
     if(url.includes('wikipedia'))return Response.json({query:{search:[]}});
     const b=JSON.parse(opt.body);assert.match(b.messages.at(-1).content,/webEvidence/);return sse({choices:[{delta:{content:'Ответ [1]'},finish_reason:'stop'}]});
   };
@@ -97,4 +97,27 @@ test('client markdown keeps untrusted input escaped',()=>{
   const output=ctx.inline('[example](https://example.org/\u0000) <img src=x onerror=alert(1)> `<script>`');
   assert(!output.includes('<img'));assert(!output.includes('<script>'));assert.match(output,/&lt;img/);
   assert(!ctx.inline('[x](javascript:alert(1))').includes('<a '));
+});
+import {relevant,lookup} from '../api/_shared.js';
+test('memory never calls search even with forced search, official lookup works offline',async()=>{
+ const saved=global.fetch,key=process.env.GROQ_API_KEY;process.env.GROQ_API_KEY='test';const calls=[];
+ global.fetch=async url=>{calls.push(url);return sse({choices:[{delta:{content:'Сосна'},finish_reason:'stop'}]},'[DONE]');};
+ try{
+ for(const search of [true,false]){
+ const r=new Res();await handler(req({message:'Какое слово я просил запомнить? Напиши только его.',search,history:[{role:'user',content:'Запомни слово «Сосна»'}]}),r);
+ assert.match(r.chunks.join(''),/Сосна/);assert.doesNotMatch(r.chunks.join(''),/sources|search/);}
+ const r=new Res();await handler(req({message:'Найди в интернете официальный сайт Python. Дай ссылку и укажи источник. Если поиск не дал результатов, прямо скажи об этом.',search:true}),r);
+ assert.match(r.chunks.join(''),/https:\/\/www.python.org\//);assert.match(r.chunks.join(''),/\[DONE\]/);
+ assert.equal(calls.length,2);assert(calls.every(u=>new URL(u).hostname==='api.groq.com'));
+ }finally{global.fetch=saved;if(key===undefined)delete process.env.GROQ_API_KEY;else process.env.GROQ_API_KEY=key;}
+});
+test('unrelated results and private history are excluded',async()=>{
+ assert.deepEqual(relevant('Погода в Москве',[{title:'News',snippet:'Text',url:'https://example.org'}]),[]);
+ assert.deepEqual(makeQueries('А сегодня?',[{role:'user',content:'Запомни пароль 12345'}]),[]);
+ assert.deepEqual(await planSearch('Найди сегодня мой пароль','on'),[]);
+});
+test('empty first result triggers a shorter query with a relevant result',async()=>{
+ const old=global.fetch;let n=0;
+ global.fetch=async()=>new Response(++n===1?'':"<a class='result__a' href='https://example.org/'>Новости космоса</a>");
+ try{const items=await lookup('Какие новости космоса сегодня?',new AbortController().signal);assert.equal(items.length,1);assert.equal(n,2);}finally{global.fetch=old;}
 });
