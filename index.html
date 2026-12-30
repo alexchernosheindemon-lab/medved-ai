@@ -516,16 +516,16 @@ body #landing .page{padding:68px 12px 30px}
 #landing .launch-tools{display:flex;gap:10px;align-items:center;position:absolute;inset:18px 30px auto;z-index:4}
 #landing .launch-tools :is(#landingMusic,#landingTheme,#newsBtn){position:static;height:42px;min-width:0}
 #landing .launch-tools #landingTheme{margin-left:auto}
-#newsBtn{display:flex;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:24px;font:600 14px system-ui;color:var(--text);padding:0 16px;cursor:pointer}
-#newsBtn svg{color:var(--accent)}
+:is(#newsBtn,#supportBtn){display:flex;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:24px;font:600 14px system-ui;color:var(--text);padding:0 16px;cursor:pointer}
+:is(#newsBtn,#supportBtn) svg{color:var(--accent)}
 #newsBtn.unread::after{content:"";background:var(--accent);width:7px;height:7px;border-radius:50%}
-#newsBtn:hover,#updates button:hover,#updates details:hover{border-color:var(--accent)}
-#landing:has(~ #updates[open]){overflow:hidden}
-#updates{width:min(620px,94vw);max-height:88vh;max-height:88dvh;margin:auto;border:1px solid var(--line);border-radius:26px;background:var(--bg);color:var(--text);box-shadow:0 24px 90px #05091677;text-align:left;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-#updates::backdrop{background:#03091ace;backdrop-filter:blur(7px)}
+#supportBtn:hover,#newsBtn:hover,#updates button:hover,#updates details:hover{border-color:var(--accent)}
+#landing:has(~ dialog[open]){overflow:hidden}
+:is(#updates,#support){width:min(620px,94vw);max-height:88vh;max-height:88dvh;margin:auto;border:1px solid var(--line);border-radius:26px;background:var(--bg);color:var(--text);box-shadow:0 24px 90px #05091677;text-align:left;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+:is(#updates,#support)::backdrop{background:#03091ace;backdrop-filter:blur(7px)}
 #updates .news-head{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--line)}
 #updates h2{font:750 26px/1.2 system-ui;letter-spacing:-.04em}
-#updates button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font:22px system-ui;color:var(--text);cursor:pointer}
+#closeSupport,#updates button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font:22px system-ui;color:var(--text);cursor:pointer}
 #updates .releases{padding:18px;display:grid;gap:12px}
 #updates details{border:1px solid var(--line);border-radius:18px;background:var(--surface);overflow:hidden}
 #updates details:first-child{background:linear-gradient(125deg,color-mix(in srgb,var(--accent) 11%,var(--surface)),var(--surface));border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
@@ -552,6 +552,30 @@ body #landing .page{padding:68px 12px 30px}
  #updates p{font-size:14px;padding:0 14px 16px}
 }
 @media(max-width:350px){#newsBtn svg{display:none}}
+
+#supportBtn{height:42px;flex-shrink:0}
+#support{width:min(416px,94vw);padding:26px clamp(14px,5vw,28px) 22px;text-align:center}
+#support #closeSupport{position:absolute;right:12px;top:12px}
+#support img{width:98px;height:98px;border-radius:50%;border:3px solid var(--line);background:var(--panel)}
+#support h2{margin:12px 0 8px;font:750 24px/1.2 system-ui;letter-spacing:-.03em}
+#support p{font:400 15px/1.5 system-ui;color:var(--muted);margin:0 0 18px}
+#supportAddress{display:block;user-select:all;overflow-wrap:anywhere;font:600 clamp(14px,4vw,17px) system-ui;padding:12px 0}
+#supportMail,#supportCopy{display:block;width:100%;padding:13px 5px;border-radius:22px;font:650 15px system-ui;text-decoration:none;cursor:pointer}
+#supportMail{background:var(--accent);color:var(--ink)}
+#supportCopy{margin-top:10px;background:var(--surface);border:1px solid var(--line);color:var(--text)}
+#supportCopy:hover,#closeSupport:hover{border-color:var(--accent)}
+#supportStatus{display:block;margin-top:12px;color:var(--muted);font:400 13px/1.4 system-ui}
+@media(max-width:490px){
+ #supportBtn{width:42px;padding:0;justify-content:center}
+ #supportBtn span{display:none}
+ #landing .launch-tools #landingTheme{flex:0 1 135px}
+ #newsBtn{flex-shrink:0}
+}
+@media(max-width:365px){
+ #newsBtn svg{display:none}
+ #newsBtn{padding-inline:7px}
+ #landing .launch-tools #landingTheme{padding-inline:3px}
+}
 </style>
 </head>
 <body data-theme="winter">
@@ -560,6 +584,7 @@ body #landing .page{padding:68px 12px 30px}
   <div class="launch-tools">
   <button id="landingMusic" aria-label="Фоновая музыка" type="button" aria-pressed="true">♫ Музыка вкл.</button>
   <button type="button" id="newsBtn" aria-controls="updates" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 20h14a2 2 0 0 0 2-2V4H7v14a2 2 0 0 1-4 0V8h4M10 8h8M10 12h8M10 16h5"/></svg>Новости</button>
+  <button type="button" id="supportBtn" aria-label="Поддержка" title="Поддержка" aria-controls="support" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v3c0 4-2 6-6 6h-3"/><rect x="3" y="11" width="4.5" height="7" rx="2"/><rect x="16.5" y="11" width="4.5" height="7" rx="2"/></svg><span>Поддержка</span></button>
   <select id="landingTheme" class="theme-select landing-theme" aria-label="Цветовая тема" onchange="selectTheme(this.value)"><option value="6">❄ Новый год</option><option value="0">🌙 Тёмная</option><option value="1">☀ Светлая</option><option value="2">🍯 Мёд</option><option value="3">🔮 Индиго</option><option value="4">🌲 Лес</option><option value="5">🌅 Закат</option></select>
   </div>
   <section class="hero">
@@ -587,10 +612,21 @@ body #landing .page{padding:68px 12px 30px}
   <section class="foot"><p>Medved AI · Сделано с любовью и мёдом</p><p class="disclaimer-line">Это ИИ, поэтому ответы могут быть неточными.</p></section>
 </div></div>
 
+<dialog id="support" aria-labelledby="supportTitle">
+  <button id="closeSupport" type="button" aria-label="Закрыть поддержку">×</button>
+  <img src="/support.png" loading="lazy" alt="" width="98" height="98">
+  <h2 id="supportTitle">Поддержка Medved AI</h2>
+  <p>Опиши, что случилось и на каком устройстве. Если нужно, приложи скриншот без личных данных.</p>
+  <span id="supportAddress" tabindex="0">medvedsupport@gmail.com</span>
+  <a id="supportMail" href="mailto:medvedsupport@gmail.com?subject=Medved%20AI%20%E2%80%94%20%D0%9F%D0%BE%D0%B4%D0%B4%D0%B5%D1%80%D0%B6%D0%BA%D0%B0">Написать письмо</a>
+  <button id="supportCopy" type="button">Скопировать адрес</button>
+  <span id="supportStatus" role="status">Письмо откроется в почтовом приложении.</span>
+</dialog>
 <dialog id="updates" aria-labelledby="newsTitle">
  <div class="news-head"><h2 id="newsTitle">Новости Medved AI</h2><button type="button" id="closeNews" aria-label="Закрыть новости" autofocus>×</button></div>
  <div class="releases">
-  <details data-release="3.2.0" open><summary><svg class="art" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#394c98"/><g transform="rotate(-10 32 32)"><rect x="14" y="12" width="36" height="42" rx="5" fill="#fffcdf"/><path d="M21 21h22M21 28h22M21 35h13M21 42h10" stroke="#3852a0" stroke-width="3"/></g><path fill="#ffc750" d="M46 27Q48 39 60 41Q48 43 46 55Q44 43 32 41Q44 39 46 27"/></svg><span><small>Версия 3.2.0 · Новое</small>Новости Медведя</span></summary><p>Здесь собраны изменения от первой зимней темы до новых возможностей чата. Нажми на карточку, чтобы узнать подробности. Точка у кнопки «Новости» появится снова, когда выйдет следующая версия.</p></details>
+  <details data-release="3.2.1" open><summary><img class="art" loading="lazy" src="/support.png" alt=""><span><small>Версия 3.2.1 · Новое</small>Связь с поддержкой</span></summary><p>Нажми на наушники рядом с «Новостями», чтобы написать нам или скопировать адрес поддержки.</p></details>
+  <details data-release="3.2.0"><summary><svg class="art" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#394c98"/><g transform="rotate(-10 32 32)"><rect x="14" y="12" width="36" height="42" rx="5" fill="#fffcdf"/><path d="M21 21h22M21 28h22M21 35h13M21 42h10" stroke="#3852a0" stroke-width="3"/></g><path fill="#ffc750" d="M46 27Q48 39 60 41Q48 43 46 55Q44 43 32 41Q44 39 46 27"/></svg><span><small>Версия 3.2.0</small>Новости Медведя</span></summary><p>Здесь собраны изменения от первой зимней темы до новых возможностей чата. Нажми на карточку, чтобы узнать подробности. Точка у кнопки «Новости» появится снова, когда выйдет следующая версия.</p></details>
   <details data-release="3.1.1"><summary><svg class="art" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#163f50"/><circle cx="24" cy="24" r="15" fill="#ff7967"/><rect x="30" y="30" width="24" height="24" rx="4" fill="#68d8e6"/></svg><span><small>Версия 3.1.1</small>Поиск и подсчёт фигур</span></summary><p>Медведь ищет ответ в нескольких источниках одновременно. Простые круги и прямоугольники на светлом фоне он может посчитать прямо на устройстве.</p></details>
   <details data-release="3.1.0"><summary><svg class="art" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#28599b"/><circle cx="22" cy="23" r="14" fill="#ffcb63"/><path fill="#e6f6ff" d="M17 51a10 10 0 0 1 0-20 15 15 0 0 1 29 1 10 10 0 0 1 0 19Z"/></svg><span><small>Версия 3.1.0</small>Погода, новости и формулы</span></summary><p>Спроси о погоде в городе или попроси найти свежие новости. В ответах с формулами дроби и степени теперь выглядят как в учебнике.</p></details>
   <details data-release="3.0.0"><summary><img class="art" src="/icon.svg" alt=""><span><small>Версия 3.0.0</small>Медведь в новой шапке</span></summary><p>Белый медвежонок встречает тебя на фоне заснеженных гор. Обновились все семь тем, а на телефоне поле ввода стало шире.</p></details>
@@ -695,10 +731,32 @@ newsButton.onclick=()=>{
   store.set('medvedNewsRead',latestRelease);
 };
 $('closeNews').onclick=()=>newsPanel.close();
-newsPanel.onclick=e=>{
-  if(e.target!==newsPanel)return;
-  const r=newsPanel.getBoundingClientRect();
-  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)newsPanel.close();
+const supportPanel=$('support');
+$('supportBtn').onclick=()=>{
+  $('supportStatus').textContent='Письмо откроется в почтовом приложении.';
+  supportPanel.showModal();
+  supportPanel.scrollTop=0;
+};
+$('closeSupport').onclick=()=>supportPanel.close();
+$('supportCopy').onclick=async()=>{
+  const address=$('supportAddress'),status=$('supportStatus');
+  try{
+    await navigator.clipboard.writeText(address.textContent);
+    status.textContent='Адрес скопирован';
+  }catch{
+    if(!supportPanel.open)return;
+    const selection=window.getSelection();
+    const range=document.createRange();
+    range.selectNodeContents(address);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    status.textContent='Скопируй выделенный адрес вручную.';
+  }
+};
+for(const panel of [supportPanel,newsPanel])panel.onclick=e=>{
+  if(e.target!==panel)return;
+  const r=panel.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close();
 };
 
 let toastT;
