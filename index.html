@@ -576,6 +576,9 @@ body #landing .page{padding:68px 12px 30px}
  #newsBtn{padding-inline:7px}
  #landing .launch-tools #landingTheme{padding-inline:3px}
 }
+#holidayVideo{display:block;width:calc(100% - 24px);max-width:56vh;max-width:56dvh;aspect-ratio:1;margin:0 auto 12px;border-radius:14px;background:#0c162e;object-fit:contain}
+#holidayVideo:fullscreen{width:100%;height:100%;max-width:none;margin:0;border-radius:0}
+#updates .holiday-link{color:var(--accent);font-weight:600}
 </style>
 </head>
 <body data-theme="winter">
@@ -625,7 +628,13 @@ body #landing .page{padding:68px 12px 30px}
 <dialog id="updates" aria-labelledby="newsTitle">
  <div class="news-head"><h2 id="newsTitle">Новости Medved AI</h2><button type="button" id="closeNews" aria-label="Закрыть новости" autofocus>×</button></div>
  <div class="releases">
-  <details data-release="3.2.1" open><summary><img class="art" loading="lazy" src="/support.png" alt=""><span><small>Версия 3.2.1 · Новое</small>Связь с поддержкой</span></summary><p>Нажми на наушники рядом с «Новостями», чтобы написать нам или скопировать адрес поддержки.</p></details>
+  <details data-release="3.2.2" open>
+    <summary><img class="art" src="/icon.svg" alt=""><span><small>31 декабря 2026 · Видео · 0:16</small>С Новым 2027 годом!</span></summary>
+    <video id="holidayVideo" controls playsinline preload="none" aria-label="Новогоднее поздравление от Медведя" aria-describedby="holidayText" src="/new-year-2027.mp4"></video>
+    <p id="holidayText">Пусть будет больше тёплых встреч, смелых идей и добрых новостей! Спасибо, что ты со мной!</p>
+    <p><a class="holiday-link" href="/new-year-2027.mp4" download="Medved-AI-2027.mp4">Скачать поздравление</a></p>
+  </details>
+  <details data-release="3.2.1"><summary><img class="art" loading="lazy" src="/support.png" alt=""><span><small>Версия 3.2.1</small>Связь с поддержкой</span></summary><p>Нажми на наушники рядом с «Новостями», чтобы написать нам или скопировать адрес поддержки.</p></details>
   <details data-release="3.2.0"><summary><svg class="art" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#394c98"/><g transform="rotate(-10 32 32)"><rect x="14" y="12" width="36" height="42" rx="5" fill="#fffcdf"/><path d="M21 21h22M21 28h22M21 35h13M21 42h10" stroke="#3852a0" stroke-width="3"/></g><path fill="#ffc750" d="M46 27Q48 39 60 41Q48 43 46 55Q44 43 32 41Q44 39 46 27"/></svg><span><small>Версия 3.2.0</small>Новости Медведя</span></summary><p>Здесь собраны изменения от первой зимней темы до новых возможностей чата. Нажми на карточку, чтобы узнать подробности. Точка у кнопки «Новости» появится снова, когда выйдет следующая версия.</p></details>
   <details data-release="3.1.1"><summary><svg class="art" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#163f50"/><circle cx="24" cy="24" r="15" fill="#ff7967"/><rect x="30" y="30" width="24" height="24" rx="4" fill="#68d8e6"/></svg><span><small>Версия 3.1.1</small>Поиск и подсчёт фигур</span></summary><p>Медведь ищет ответ в нескольких источниках одновременно. Простые круги и прямоугольники на светлом фоне он может посчитать прямо на устройстве.</p></details>
   <details data-release="3.1.0"><summary><svg class="art" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#28599b"/><circle cx="22" cy="23" r="14" fill="#ffcb63"/><path fill="#e6f6ff" d="M17 51a10 10 0 0 1 0-20 15 15 0 0 1 29 1 10 10 0 0 1 0 19Z"/></svg><span><small>Версия 3.1.0</small>Погода, новости и формулы</span></summary><p>Спроси о погоде в городе или попроси найти свежие новости. В ответах с формулами дроби и степени теперь выглядят как в учебнике.</p></details>
@@ -718,12 +727,29 @@ const store={
   json(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v&&typeof v==='object'?v:d;}catch(e){return d;}}
 };
 const newsButton=$('newsBtn'),newsPanel=$('updates');
+const greeting=$('holidayVideo');
+const holidayCard=greeting.closest('details');
+function pauseGreeting(){
+  greeting.pause();
+  window.medvedAudio?.block('greeting',false);
+}
+greeting.addEventListener('play',()=>{
+  if(!newsPanel.open||!holidayCard.open){pauseGreeting();return;}
+  window.medvedAudio?.block('greeting',true);
+});
+for(const event of ['pause','ended','error']){
+  greeting.addEventListener(event,()=>window.medvedAudio?.block('greeting',false));
+}
+holidayCard.addEventListener('toggle',()=>{if(!holidayCard.open)pauseGreeting();});
+newsPanel.addEventListener('close',pauseGreeting);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGreeting();});
 const latestRelease=newsPanel.querySelector('details').dataset.release;
 if(store.get('medvedNewsRead',null)!==latestRelease){
   newsButton.classList.add('unread');
   newsButton.setAttribute('aria-label','Новости — есть обновления');
 }
 newsButton.onclick=()=>{
+  if(!greeting.poster)greeting.poster='/new-year-2027.jpg';
   newsPanel.showModal();
   newsPanel.scrollTop=0;
   newsButton.classList.remove('unread');
