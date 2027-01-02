@@ -77,3 +77,26 @@ test('code stays literal, unsafe formula markup stays inactive',()=>{
   assert.doesNotMatch(ctx.md(String.raw`\(\href{javascript:alert(1)}{x}\)`),/<a |href="/);
   assert.doesNotMatch(ctx.md('$$<img src=x onerror=alert(1)>$$'),/<img/);
 });
+test('world news uses the RSS topic and falls back on an empty feed',async t=>{
+  const calls=[];
+  mock(t,url=>{
+    calls.push(url);
+    return new Response(calls.length===1?'': '<item><title>Обзор</title><link>https://example.org</link><pubDate>'+new Date().toUTCString()+'</pubDate></item>');
+  });
+  const results=await lookup('Какие последние новости в мире на сегодня',signal);
+  assert.match(calls[0],/rss\/topics\//);
+  assert.match(calls[1],/rss\/search/);
+  assert.equal(results[0].title,'Обзор');
+});
+test('release number comes from the official Python site',async t=>{
+  const {pythonRelease}=await import('../api/_feeds.js');
+  mock(t,url=>{
+    assert.equal(url,'https://www.python.org/downloads/');
+    return new Response('<a>Download Python 3.20.1</a>');
+  });
+  assert.match((await pythonRelease('Какая последняя версия Python',signal)).text,/3\.20\.1/);
+});
+test('the calendar check normalizes numeric and Russian dates',async()=>{
+  const {datesIn}=await import('../api/_intent.js');
+  assert.deepEqual([...datesIn('12 апреля 1961 года, 1961-04-12, 12.04.1961')],['1961-4-12']);
+});

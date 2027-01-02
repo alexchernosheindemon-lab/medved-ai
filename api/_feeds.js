@@ -17,7 +17,8 @@ function tag(item,name) {
     .replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/\s+/g,' ').trim();
 }
 export async function feed(q,news,signal){
-  const url=news?'https://news.google.com/rss/search?q='+encodeURIComponent(q+' when:1d')+'&hl=ru&gl=RU&ceid=RU:ru'
+  const world=news&&/^(?:мировые новости|новости (?:в мире|мира))$/i.test(q);
+  const url=world?'https://news.google.com/rss/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRGx1YlY4U0FuSjFHZ0pTVlNnQVAB?hl=ru&gl=RU&ceid=RU:ru':news?'https://news.google.com/rss/search?q='+encodeURIComponent(q+' when:1d')+'&hl=ru&gl=RU&ceid=RU:ru'
     :'https://www.bing.com/search?format=rss&q='+encodeURIComponent(q);
   const xml=await get(news?'news':'bing',url,signal);
   const results=[];
@@ -31,9 +32,11 @@ export async function feed(q,news,signal){
     }catch{}
     if(results.length===12)break;
   }
+  if(world&&!results.length&&!signal?.aborted)return feed("международные новости",true,signal);
   return results;
 }
 const places={
+ 'лондоне':['Лондон',51.51,-0.13],'лондон':['Лондон',51.51,-0.13],
  'москве':['Москва',55.75,37.62],'москва':['Москва',55.75,37.62],
  'петербурге':['Санкт-Петербург',59.94,30.31],'санкт-петербурге':['Санкт-Петербург',59.94,30.31],
  'казани':['Казань',55.79,49.12],'сочи':['Сочи',43.6,39.73],
@@ -45,8 +48,9 @@ export async function weather(q,signal){
   try{
     let place=places[m[1]];
     if(!place){
-      const city=JSON.parse(await get('geocoding','https://geocoding-api.open-meteo.com/v1/search?language=ru&count=1&name='+encodeURIComponent(m[1]),signal))?.results?.[0];
-      if(!city||city.name.toLowerCase()!==m[1])return null;
+      const name=m[1].replace(/([бвгджзклмнпрстфхцчшщ])е$/,'$1');
+      const city=JSON.parse(await get('geocoding','https://geocoding-api.open-meteo.com/v1/search?language=ru&count=1&name='+encodeURIComponent(name),signal))?.results?.[0];
+      if(!city||city.name.toLowerCase()!==name)return null;
       place=[city.name,city.latitude,city.longitude];
     }
     const [name,lat,lon]=place;
@@ -69,4 +73,13 @@ export async function weather(q,signal){
     }
     return {text:name+', '+text+' [1].',source:{title:'Open-Meteo · '+name,url}};
   }catch{return null;}
+}
+
+export async function pythonRelease(q,signal){
+  if(!/^(?:какая |назови |покажи )?(?:самая )?(?:последняя|актуальная|текущая|новая) (?:стабильная )?версия (?:python|питона|пайтона)(?: сейчас| сегодня)?$/i.test(q))return null;
+  const url='https://www.python.org/downloads/';
+  const html=await get('python-releases',url,signal);
+  const version=html?.match(/>\s*Download Python (3\.\d+\.\d+)\s*<\/a>/i)?.[1];
+  if(!version)return null;
+  return {text:'На странице загрузки Python указана версия **'+version+'** [1].',source:{title:'Python.org · Загрузка',url}};
 }

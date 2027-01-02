@@ -628,7 +628,8 @@ body #landing .page{padding:68px 12px 30px}
 <dialog id="updates" aria-labelledby="newsTitle">
  <div class="news-head"><h2 id="newsTitle">Новости Medved AI</h2><button type="button" id="closeNews" aria-label="Закрыть новости" autofocus>×</button></div>
  <div class="releases">
-  <details data-release="3.2.2" open>
+  <details data-release="3.3.0" open><summary><img class="art" src="/icon.svg" alt=""><span><small>Версия 3.3.0 · Новое</small>Когда Медведь ищет в интернете</span></summary><p>Для простого примера кода больше не нужны ссылки. Попроси Медведя написать программу или найти документацию — он выберет подходящий режим.</p></details>
+  <details data-release="3.2.2">
     <summary><img class="art" src="/icon.svg" alt=""><span><small>31 декабря 2026 · Видео · 0:16</small>С Новым 2027 годом!</span></summary>
     <video id="holidayVideo" controls playsinline preload="none" aria-label="Новогоднее поздравление от Медведя" aria-describedby="holidayText" src="/new-year-2027.mp4"></video>
     <p id="holidayText">Пусть будет больше тёплых встреч, смелых идей и добрых новостей! Спасибо, что ты со мной!</p>
@@ -673,7 +674,7 @@ body #landing .page{padding:68px 12px 30px}
         <button id="modeFast" class="mode-btn active" title="Быстрые ответы" aria-label="Быстрый режим">⚡<span class="lbl"> Быстро</span></button>
         <button id="modeThink" class="mode-btn" title="Думать дольше и объяснять решение" aria-label="Режим размышления">🧠<span class="lbl"> Думать</span></button>
         <button id="hwBtn" class="mode-btn" title="Помощь с домашкой: решает пошагово" aria-label="Режим домашки">📚<span class="lbl"> Домашка</span></button>
-        <button id="searchBtn" class="mode-btn" title="Искать в интернете, кроме личных вопросов и переписки" aria-label="Искать в интернете">🌐<span class="lbl"> Поиск</span></button>
+        <button id="searchBtn" class="mode-btn" title="Расширенный поиск для вопросов о фактах" aria-label="Искать в интернете">🌐<span class="lbl"> Поиск</span></button>
         <select id="chatTheme" class="theme-select" aria-label="Цветовая тема" onchange="selectTheme(this.value)"><option value="6">❄ Новый год</option><option value="0">🌙 Тёмная</option><option value="1">☀ Светлая</option><option value="2">🍯 Мёд</option><option value="3">🔮 Индиго</option><option value="4">🌲 Лес</option><option value="5">🌅 Закат</option></select>
       </div>
       <div class="garland" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
@@ -1156,13 +1157,13 @@ function downloadChat(){
 /* ============ Режимы ============ */
 function syncModeUI(){
   $('modeFast').classList.toggle('active',!thinkMode);$('modeThink').classList.toggle('active',thinkMode);
-  $('hwBtn').classList.toggle('active',hwMode);$('searchBtn').classList.toggle('active',searchMode);
+  $('hwBtn').classList.toggle('active',hwMode);$('searchBtn').classList.toggle('active',searchMode);$('searchBtn').setAttribute('aria-pressed',String(!!searchMode));
   $('persona').value=persona;
 }
 $('modeFast').onclick=()=>{thinkMode=false;saveSettings();syncModeUI();};
 $('modeThink').onclick=()=>{thinkMode=true;saveSettings();syncModeUI();toast('🧠 Медвед будет думать дольше');};
 $('hwBtn').onclick=()=>{hwMode=!hwMode;saveSettings();syncModeUI();toast(hwMode?'📚 Режим домашки включён':'📚 Режим домашки выключен');};
-$('searchBtn').onclick=()=>{searchMode=!searchMode;saveSettings();syncModeUI();toast(searchMode?'🌐 Поиск включён, кроме личных вопросов':'🌐 Ищу, когда нужно');};
+$('searchBtn').onclick=()=>{searchMode=!searchMode;saveSettings();syncModeUI();toast(searchMode?'🌐 Расширенный поиск фактов':'🌐 Автоматический поиск');};
 $('persona').onchange=function(){persona=this.value;saveSettings();};
 syncModeUI();
 

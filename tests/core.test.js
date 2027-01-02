@@ -175,3 +175,55 @@ test('general knowledge is labelled on outage, current facts are not invented',a
   assert.match(now.chunks.join(''),/Не удалось получить подходящие источники/);
   assert.equal(calls,1);
 });
+
+test('Python beginner request skips search in both modes; clarification is retried once',async t=>{
+  const old=process.env;process.env={...old,GROQ_API_KEY:'test'};t.after(()=>{process.env=old});
+  const used=[];
+  t.mock.method(globalThis,'fetch',async(url,opt)=>{
+    assert.equal(url,'https://api.groq.com/openai/v1/chat/completions');
+    const body=JSON.parse(opt.body);used.push(body.model);
+    assert.match(body.messages[0].content,/запускаемый код/);
+    const content=used.length%2?'Что должно получиться?':'```python\nprint(2+3)\n```';
+    return sse({choices:[{delta:{content},finish_reason:'stop'}]},'[DONE]');
+  });
+  for(const search of [true,false]){
+    const r=new Res();
+    await handler(req({message:'Пришли мне легкий код для питона',search}),r);
+    const result=r.chunks.join('');
+    assert.match(result,/print\(2\+3\)/);
+    assert.doesNotMatch(result,/Что должно|search_empty|sources/);
+  }
+  assert.deepEqual(used,[MODEL,FAST,MODEL,FAST]);
+});
+test('web requests and writing requests follow different routes',async()=>{
+  for(const q of ['Напиши стих о зиме','Напиши на Python скрипт для погоды','Пришли простой код на питоне','Привет!','Объясни этот код','Что такое дождь без поиска']){
+    assert.deepEqual(await planSearch(q,'on'),[],q);
+  }
+  for(const q of ['Найди в интернете пример кода для Python','Какая последняя версия Python?','Дай ссылку на документацию Python']){
+    assert.equal((await planSearch(q,'auto')).length,1,q);
+  }
+  assert.deepEqual(await planSearch('Найди в интернете информацию про планету Марс','auto'),['планета Марс']);
+  assert.deepEqual(await planSearch('А завтра?','auto',[{role:'user',content:'Какая сейчас погода в Лондоне?'}]),['Погода в Лондоне завтра']);
+});
+test('unsupported calendar date never reaches the answer on a reference question',async t=>{
+  const old=process.env;process.env={...old,GROQ_API_KEY:'test'};t.after(()=>{process.env=old});
+  let calls=0;
+  t.mock.method(globalThis,'fetch',async url=>{
+    if(url.includes('duckduckgo'))return new Response('<a class="result__a" href="http://example.org/person">Юрий Гагарин</a><a class="result__snippet">Полёт 12 апреля 1961 года.</a>');
+    if(!url.includes('api.groq.com'))throw Error('offline');
+    const content=++calls===1?'Полёт 29 апреля 1961 года.':'Первый космонавт [1].';
+    return sse({choices:[{delta:{content},finish_reason:'stop'}]},'[DONE]');
+  });
+  const r=new Res();await handler(req({message:'Кто такой Юрий Гагарин?'}),r);
+  assert.equal(calls,2);assert.doesNotMatch(r.chunks.join(''),/29 апреля/);
+  assert.match(r.chunks.join(''),/Первый космонавт/);
+});
+test('two clarifications still give a first lesson, never overwrite a specific task',async t=>{
+  const {starterExample}=await import('../api/_intent.js');
+  assert.equal(starterExample('Пришли мне простой код калькулятора на Python'),'');
+  const old=process.env;process.env={...old,GROQ_API_KEY:'test'};t.after(()=>{process.env=old});
+  t.mock.method(globalThis,'fetch',async()=>sse({choices:[{delta:{content:'Что нужно сделать?'},finish_reason:'stop'}]},'[DONE]'));
+  const r=new Res();await handler(req({message:'Пришли мне легкий код для питона',search:true}),r);
+  assert.match(r.chunks.join(''),/print\(a \+ b\)/);
+  assert.doesNotMatch(r.chunks.join(''),/Что нужно/);
+});
