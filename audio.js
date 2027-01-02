@@ -1,4 +1,4 @@
-/* App audio: user-gesture activation, independent volumes, no audio during speech. */
+/* App audio: policy-aware startup, independent volumes, no audio during speech. */
 export class MedvedAudio {
   constructor({storage=null,contextFactory=()=>new (globalThis.AudioContext||globalThis.webkitAudioContext)(),fetcher=globalThis.fetch?.bind(globalThis),hidden=()=>globalThis.document?.hidden===true,onChange=()=>{}}={}){
     this.storage=storage;this.contextFactory=contextFactory;this.fetcher=fetcher;this.hidden=hidden;this.onChange=onChange;
@@ -27,6 +27,13 @@ export class MedvedAudio {
       music.gain.value=0;effects.gain.value=0;
       music.connect(this.context.destination);effects.connect(this.context.destination);
       this.gains={music,effects};
+      this.context.addEventListener?.('statechange',()=>{
+        if(this.context.state==='running'){
+          this.unlocked=true;
+          this.sync();
+        }
+        this.onChange(this);
+      });
       return true;
     }catch{this.context=null;this.gains=null;return false;}
   }
@@ -46,7 +53,10 @@ export class MedvedAudio {
     })();
     return this.loads[key];
   }
-  // Invoke only from a genuine click/keyboard activation when possible.
+  startMusic(){
+    if(!this.settings.music||!this.settings.musicVolume||this.hidden()||this.reasons.size)return;
+    this.activate();
+  }
   activate(){
     if(this.hidden()||(!this.settings.music&&!this.settings.effects))return;
     if(!this.connect()){this.musicFailed=true;this.effectsFailed=true;this.onChange(this);return;}
@@ -117,7 +127,13 @@ export function bindAudio(doc=globalThis.document){
       if(key.endsWith('Volume'))input.value=String(Math.round(ctrl.settings[key]*100));
       else input.checked=ctrl.settings[key];
     }
-    if(launch){launch.textContent=ctrl.settings.music?'♫ Музыка вкл.':'♫ Музыка выкл.';launch.setAttribute('aria-pressed',String(ctrl.settings.music));}
+    if(launch){
+      const waiting=ctrl.settings.music&&ctrl.context?.state==='suspended'&&!ctrl.reasons.size;
+      launch.textContent=waiting?'♫ Включить звук':ctrl.settings.music?'♫ Музыка вкл.':'♫ Музыка выкл.';
+      launch.title=waiting?'Включить звук':ctrl.settings.music?'Выключить музыку':'Включить музыку';
+      launch.setAttribute('aria-label',launch.title);
+      launch.setAttribute('aria-pressed',String(ctrl.settings.music&&!waiting));
+    }
     if(status)status.textContent=ctrl.musicFailed||ctrl.effectsFailed?'Часть звуков недоступна.':'';
   };
   const ctrl=new MedvedAudio({storage,hidden:()=>doc.hidden,onChange:update});update(ctrl);
@@ -129,7 +145,20 @@ export function bindAudio(doc=globalThis.document){
       ctrl.activate();
     });
   }
-  launch?.addEventListener('click',()=>{ctrl.set('music',!ctrl.settings.music);ctrl.activate();});
+  const unlock=e=>{
+    if(!e.isTrusted||e.target?.closest?.('#landingMusic,#micBtn,video')||
+      (e.type==='keydown'&&(e.repeat||e.ctrlKey||e.metaKey||e.altKey)))return;
+    if(!ctrl.context||ctrl.context.state!=='running')ctrl.activate();
+  };
+  for(const type of ['pointerup','touchend','keydown']){
+    doc.addEventListener(type,unlock,{capture:true,passive:true});
+  }
+  launch?.addEventListener('click',()=>{
+    const waiting=launch.getAttribute('aria-pressed')==='false';
+    ctrl.set('music',waiting);
+    ctrl.activate();
+    update(ctrl);
+  });
   // A capture listener covers existing buttons, chat rows and keyboard-activated clicks.
   doc.addEventListener('click',e=>{
     if(!e.isTrusted)return;
@@ -142,7 +171,12 @@ export function bindAudio(doc=globalThis.document){
     ctrl.activate();
     if(target)ctrl.tap();
   },true);
-  doc.addEventListener('visibilitychange',()=>ctrl.visibility());
+  doc.addEventListener('visibilitychange',()=>{
+    if(!doc.hidden&&!ctrl.context)ctrl.startMusic();
+    ctrl.visibility();
+  });
+  ctrl.startMusic();
+  update(ctrl);
   globalThis.addEventListener?.('pagehide',()=>{ctrl.block('pagehide',true);});
   globalThis.addEventListener?.('pageshow',()=>{ctrl.block('pagehide',false);ctrl.visibility();});
   return ctrl;

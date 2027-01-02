@@ -18,7 +18,7 @@ function setup(saved={}){
   const ready=async()=>{audio.activate();await Promise.all(Object.values(audio.loads));await Promise.resolve();};
   return {audio,ctx,sources,params,fetches,storage,ready,hide(v){hidden=v;audio.visibility();},get changes(){return changes;}};
 }
-test('no autoplay before trusted activation, then one looping source',async()=>{
+test('context stays lazy until startup, then one looping source',async()=>{
  const t=setup();
  assert.equal(t.audio.context,null);assert.deepEqual(t.fetches,[]);
  await t.ready();
@@ -60,4 +60,26 @@ test('both compressed assets exist, service worker caches them, voice hooks are 
  }
  assert.match(html,/block\('mic',true\)/);assert.match(html,/block\('mic',false\)/);
  assert.match(html,/block\('speech',true\)/);assert.match(html,/block\('speech',false\)/);
+});
+test('page startup plays once when permitted and respects saved mute',async()=>{
+ const t=setup();t.audio.startMusic();
+ await Promise.all(Object.values(t.audio.loads));
+ assert.ok(t.audio.musicSource?.loop);
+ t.audio.startMusic();await t.ready();
+ assert.equal(t.sources.filter(s=>s.loop).length,1);
+ for(const prefs of [{music:false},{musicVolume:0}]){
+   const off=setup(prefs);off.audio.startMusic();
+   assert.equal(off.audio.context,null);
+   assert.equal(off.fetches.length,0);
+ }
+});
+test('blocked autoplay can start on a later ordinary activation',async()=>{
+ const t=setup(),resume=t.ctx.resume;
+ t.ctx.resume=()=>Promise.reject(new Error('autoplay blocked'));
+ t.audio.startMusic();await Promise.all(Object.values(t.audio.loads));
+ assert.equal(t.audio.musicSource,null);
+ t.ctx.resume=resume;
+ await t.ready();
+ assert.equal(t.audio.musicSource.loop,true);
+ assert.equal(t.sources.filter(s=>s.loop).length,1);
 });

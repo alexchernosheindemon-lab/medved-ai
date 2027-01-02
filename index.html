@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Medved AI 🐻</title>
 <meta name="description" content="Medved AI — дружелюбный ИИ-медведь: отвечает, ищет в интернете, понимает картинки и помогает с домашкой.">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -579,6 +579,21 @@ body #landing .page{padding:68px 12px 30px}
 #holidayVideo{display:block;width:calc(100% - 24px);max-width:56vh;max-width:56dvh;aspect-ratio:1;margin:0 auto 12px;border-radius:14px;background:#0c162e;object-fit:contain}
 #holidayVideo:fullscreen{width:100%;height:100%;max-width:none;margin:0;border-radius:0}
 #updates .holiday-link{color:var(--accent);font-weight:600}
+/* Follow the visible viewport, including browsers that pan the page on focus. */
+html.chat-active,html.chat-active body{overflow:hidden;height:100%;overscroll-behavior:none}
+#chatScreen{position:fixed;left:0;right:0;top:var(--chat-top,0px);height:var(--chat-height,100dvh);overflow:hidden}
+#chatScreen .main,#chatScreen #chat{min-height:0}
+#chatScreen .input-area,#chatScreen header{flex-shrink:0}
+#chatScreen.keyboard .disclaimer{display:none}
+#chatScreen.keyboard .input-area{margin-block:4px}
+#chatScreen.keyboard #input{max-height:min(106px,calc(var(--chat-height) * .21))}
+#chatScreen.keyboard #toBottom{bottom:calc(var(--composer-height,106px) + 14px)}
+#chatScreen.compact header{display:none}
+#chatScreen.compact .voice-bar{display:none}
+#chatScreen.compact #input{max-height:54px}
+@media(max-width:1090px){
+  #chatScreen #sidebar,#chatScreen #overlay{position:absolute}
+}
 </style>
 </head>
 <body data-theme="winter">
@@ -628,7 +643,8 @@ body #landing .page{padding:68px 12px 30px}
 <dialog id="updates" aria-labelledby="newsTitle">
  <div class="news-head"><h2 id="newsTitle">Новости Medved AI</h2><button type="button" id="closeNews" aria-label="Закрыть новости" autofocus>×</button></div>
  <div class="releases">
-  <details data-release="3.3.0" open><summary><img class="art" src="/icon.svg" alt=""><span><small>Версия 3.3.0 · Новое</small>Когда Медведь ищет в интернете</span></summary><p>Для простого примера кода больше не нужны ссылки. Попроси Медведя написать программу или найти документацию — он выберет подходящий режим.</p></details>
+  <details data-release="3.3.1" open><summary><img class="art" src="/icon.svg" alt=""><span><small>Версия 3.3.1 · Новое</small>Клавиатура и фоновая музыка</span></summary><p>Чат подстраивается под высоту клавиатуры. Если музыка включена, она запускается при входе или после первого касания, когда браузер разрешит звук.</p></details>
+  <details data-release="3.3.0"><summary><img class="art" src="/icon.svg" alt=""><span><small>Версия 3.3.0</small>Когда Медведь ищет в интернете</span></summary><p>Для простого примера кода больше не нужны ссылки. Попроси Медведя написать программу или найти документацию — он выберет подходящий режим.</p></details>
   <details data-release="3.2.2">
     <summary><img class="art" src="/icon.svg" alt=""><span><small>31 декабря 2026 · Видео · 0:16</small>С Новым 2027 годом!</span></summary>
     <video id="holidayVideo" controls playsinline preload="none" aria-label="Новогоднее поздравление от Медведя" aria-describedby="holidayText" src="/new-year-2027.mp4"></video>
@@ -1138,8 +1154,57 @@ function renderChatList(){
 function openDrawer(){$('sidebar').classList.add('open');$('overlay').classList.add('show');}
 function closeDrawer(){$('sidebar').classList.remove('open');$('overlay').classList.remove('show');}
 
+function watchChatViewport(){
+  const screen=$('chatScreen'), view=window.visualViewport;
+  const composer=screen.querySelector('.input-area');
+  let base=window.innerHeight, width=window.innerWidth, frame=0, settle;
+  function fit(){
+    frame=0;
+    if(view&&Math.abs(view.scale-1)>.02)return; // Leave pinch zoom to the browser.
+    const h=Math.round(view?.height||window.innerHeight);
+    if(h<1)return;
+    if(width!==window.innerWidth){
+      width=window.innerWidth;
+      base=window.innerHeight;
+    }
+    base=Math.max(base,window.innerHeight);
+    const focused=document.activeElement===ta;
+    const reduced=base-h>110 || window.innerHeight-h>110;
+    const keyboard=reduced&&(focused||screen.classList.contains('keyboard'));
+    if(!focused&&!keyboard)base=window.innerHeight;
+    screen.style.setProperty('--chat-height',h+'px');
+    screen.style.setProperty('--chat-top',Math.max(0,Math.round(view?.offsetTop||0))+'px');
+    screen.classList.toggle('keyboard',keyboard);
+    screen.classList.toggle('compact',h<320&&focused);
+    scrollDown();
+  }
+  function schedule(){
+    if(!frame)frame=requestAnimationFrame(fit);
+  }
+  function transition(){
+    schedule();
+    clearTimeout(settle);
+    settle=setTimeout(schedule,350);
+  }
+  for(const target of [window,view])target?.addEventListener('resize',transition);
+  view?.addEventListener('scroll',schedule,{passive:true});
+  window.addEventListener('pageshow',transition);
+  ta.addEventListener('focus',transition);
+  ta.addEventListener('blur',transition);
+  if(window.ResizeObserver){
+    new ResizeObserver(()=>{
+      screen.style.setProperty('--composer-height',composer.offsetHeight+'px');
+      scrollDown();
+    }).observe(composer);
+  }
+  fit();
+}
 function startChat(){
   $('landing').style.display='none';refreshParticles();$('chatScreen').style.display='flex';
+  if(!document.documentElement.classList.contains('chat-active')){
+    document.documentElement.classList.add('chat-active');
+    watchChatViewport();
+  }
   if(!currentChat||!chats[currentChat]){
     const k=Object.values(chats).sort((a,b)=>b.created-a.created);
     if(k[0]){currentChat=k[0].id;renderCurrent();renderChatList();}else newChat();
