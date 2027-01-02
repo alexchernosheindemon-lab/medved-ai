@@ -1,4 +1,4 @@
-const CACHE = 'medved-v22';
+const CACHE = 'medved-v23';
 const SHELL = ['/', '/index.html', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/manifest.webmanifest', '/shapes.js', '/vendor/katex.min.js', '/audio.js', '/april.js', '/audio/winter.mp3', '/audio/tap.mp3'];
 
 self.addEventListener('install', (e) => {

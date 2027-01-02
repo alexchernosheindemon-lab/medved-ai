@@ -35,8 +35,8 @@ const icons={
 const targets={startBtn:1,sendBtn:2,modeFast:3,modeThink:4,searchBtn:5,hwBtn:6,micBtn:7,landingTheme:8,chatTheme:8,landingMusic:10,supportBtn:11,newsBtn:12,input:14,burger:15,fileInput:16,stopBtn:17,ttsBtn:18,persona:19};
 function bindApril(){
   const key='medvedAprilJokes', toggles=document.querySelectorAll('[data-jokes]');
-  let enabled=true,index=0,claimed=false,serial=0;
-  try{enabled=localStorage.getItem(key)!=='off';}catch{}
+  let enabled=false,index=0,claimed=false,serial=0;
+  try{enabled=localStorage.getItem(key)==='on';}catch{}
   const slots=[...document.querySelectorAll('.forest-ad')];
   for(const slot of slots){
     slot.innerHTML='<button type="button" class="forest-offer"><span class="forest-icon" aria-hidden="true"></span><span class="forest-copy"><small></small><strong></strong><span></span></span><b></b></button><button type="button" aria-label="Отключить шуточную рекламу" class="forest-close" title="Отключить шуточную рекламу">×</button>';
@@ -84,7 +84,7 @@ function bindApril(){
     queueMicrotask(()=>next(id));
   },true);
   document.addEventListener('change',e=>{
-    if(e.target.matches('input,select'))next(targets[e.target.id]);
+    if(e.target.id==='replyMode')next(e.target.value==='think'?4:3);else if(e.target.matches('input,select'))next(targets[e.target.id]);
   });
   document.addEventListener('medved-send',()=>next(2));
   paint();
