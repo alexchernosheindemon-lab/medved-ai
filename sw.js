@@ -1,5 +1,5 @@
-const CACHE = 'medved-v21';
-const SHELL = ['/', '/index.html', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/manifest.webmanifest', '/shapes.js', '/vendor/katex.min.js', '/audio.js', '/audio/winter.mp3', '/audio/tap.mp3'];
+const CACHE = 'medved-v22';
+const SHELL = ['/', '/index.html', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/manifest.webmanifest', '/shapes.js', '/vendor/katex.min.js', '/audio.js', '/april.js', '/audio/winter.mp3', '/audio/tap.mp3'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
